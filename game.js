@@ -27,13 +27,18 @@ function vis(i) {
 const powered = r => !!(S.f.power || rooms[r].gen); // the pier guard's generator outlives the grid
 const charging = () => !!(S.f.plugged && powered(S.f.plugged) && S.at.phone === S.f.plugged && S.at.charger === S.f.plugged);
 const lit = () => !!(S.f.phone_on && S.bat > 0 && vis('phone'));
+const fullName = () => (S.name ? S.name + ' ' : '') + 'Torres'; // Mom is M. Torres
+function setName(raw) { // what the player calls themselves; blank is fine
+  const n = String(raw).replace(/^\s*(my name is|call me|i am|i['’]?m)\s+/i, '').replace(/[^\p{L}\p{N}' -]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16).trim();
+  S.name = n === n.toLowerCase() ? n.replace(/(^|[ -])\p{L}/gu, c => c.toUpperCase()) : n;
+}
 const phoneTime = () => { const m = 400 + S.moves * 2, h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`; };
 
 const TEXTS = [ // [move it arrives, line]
   [0, '  Dani (6:31 AM): "anyone elses feed completely cooked rn??"'],
   [10, '  Dani (6:52 AM): "bro my neighbor just BIT the mailman. this is not a bit."'],
   [10, '  Kai (6:55 AM): "ok but why is everyone walking like that"'],
-  [30, '  Dani (7:38 AM): "im ok. locked in my uncles garage. DO NOT go outside. group chat is chaos"'],
+  [30, () => '  Dani (7:38 AM): "' + (S.name ? S.name.toLowerCase() + '?? ' : '') + 'im ok. locked in my uncles garage. DO NOT go outside. group chat is chaos"'],
   [45, '  Kai (8:07 AM): "is the wifi down for anyone else??"'],
   [45, '  You to Dani (8:09 AM): "where are you" [Not Delivered]']
 ];
@@ -41,14 +46,14 @@ function phoneScreen() {
   if (!S.f.phone_on) return 'The screen is black. (TURN ON PHONE.)';
   let t = `Lock screen: ${phoneTime()}.  Battery: ${S.bat}%${charging() ? ' (charging)' : ''}.\n`;
   t += '\nMESSAGES\n  Mom (5:12 AM): "They called me in early. The hospital is chaos, something is going around. Lock the door and stay home. I will call you. Eat something."\n';
-  t += TEXTS.filter(x => S.moves >= x[0]).map(x => x[1] + '\n').join('');
+  t += TEXTS.filter(x => S.moves >= x[0]).map(x => val(x[1]) + '\n').join('');
   if (S.moves >= 30) t += `  Group chat "The Girlies and Kevin": 212 unread.${S.moves >= 70 ? ' Nobody has posted for almost an hour.' : ''}\n`;
   if (S.f.alert) {
     S.f.pass = 1;
     t += '\nEMERGENCY ALERT - MILLBROOK COUNTY\n  A Level Five contagion outbreak is underway. Do not approach infected persons. Do NOT go to the hospital.\n  Government evacuation sites are open to all civilians:\n' +
       '   1) PIER 9 HARBOR - ferry to Haven Island, a secure, self-sufficient settlement. Show the gate officer the boarding pass on this phone.\n' +
       '   2) BUNKER HALCYON - Mount Kestrel. A deep shelter stocked for years. Enter through the old mine tunnel. Keycard and keypad code are held at the Ranger Station.\n' +
-      '   3) FORT MARROW AIRFIELD - helicopter extraction to the fleet. Fire a signal flare from the helipad.\n  [QR] EVAC PASS saved to wallet.';
+      '   3) FORT MARROW AIRFIELD - helicopter extraction to the fleet. Fire a signal flare from the helipad.\n  [QR] FERRY BOARDING PASS - ' + fullName().toUpperCase() + ' - saved to this phone.';
   } else t += '\n(No new alerts.)';
   return t;
 }
@@ -56,93 +61,93 @@ function phoneScreen() {
 // ---------------------------------------------------------------- ROOMS
 const rooms = {
   bedroom: { name: 'Your Bedroom', outlet: 1, x: { e: 'hall' },
-    desc: 'It is 6:40 on a Friday morning and your room looks like the scene of a crime against productivity: clothes on the floor, a ring light on the desk, a bed you have technically slept in, and a poster of a band you only like ironically. A doorway leads east to the upstairs hall. A window looks out over the street.',
+    desc: () => (S.moves < 5 ? 'It is 6:40 on a Friday morning. ' : '') + 'Your room is a mess: clothes on the floor, a ring light on the desk, an unmade bed, and a poster of a band you claim to like ironically. A doorway leads east to the upstairs hall. A window looks out over the street.',
     scn: { 'window street': () => S.moves < 20 ? 'Maple Street looks normal. An SUV is parked crooked at the curb with its door hanging open. Somewhere a dog is barking.' : 'A man in a bathrobe is walking down the middle of Maple Street with his head at the wrong angle. This is not a normal Friday.',
-      'clothes floor pile': 'Mostly clean. Probably.', 'desk ring light lamp': () => S.f.power ? 'The ring light is still on. You fell asleep mid-scroll. Again.' : 'The ring light is dark now. Even it has given up.', 'bed': 'Unmade. You will not be making it.', 'poster band': 'A band that broke up before you were born. You like them ironically. And also unironically.' } },
+      'clothes floor pile': 'Mostly clean. Probably.', 'desk ring light lamp': () => S.f.power ? 'The ring light is still on. You fell asleep mid-scroll. Again.' : 'The ring light is dark now. Even it has given up.', 'bed': 'You had maybe four hours in it.', 'poster band': 'They broke up before you were born. You know every word.' } },
   hall: { name: 'Upstairs Hall', x: { w: 'bedroom', e: 'bathroom', d: 'living' },
     desc: 'A narrow hallway lined with family photos. Your bedroom is to the west, the bathroom to the east, and the stairs lead down.',
-    scn: { 'photos photo pictures family': 'Mostly you, photographed against your will at every age. Mom is the one behind the camera.', 'stairs staircase': 'Carpeted. Creaky on the fourth step.' } },
+    scn: { 'photos photo pictures family': 'You at every age, mostly mid-complaint. Mom is hardly in any of them. She was the one holding the camera.', 'stairs staircase': 'Carpeted. Creaky on the fourth step.' } },
   bathroom: { name: 'Bathroom', outlet: 1, x: { w: 'hall' },
     desc: 'A small bathroom with a mirror, a tub with a shower curtain printed with tiny avocados, and a medicine shelf. The hall is back to the west.',
-    scn: { 'mirror': 'You look rough. Dark circles, hoodie hair. Honestly, this is you at your best, apocalypse-wise.', 'tub bath shower curtain': 'The avocados are smiling. You are not.', 'sink toilet shelf': 'Nothing useful. You decide against brushing your teeth. Priorities.' } },
+    scn: { 'mirror': 'Dark circles, bed hair. You have looked worse for school.', 'tub bath shower curtain': 'Tiny smiling avocados. Mom chose it.', 'sink toilet shelf': 'Two toothbrushes in a cup. Yours is dry.' } },
   living: { name: 'Living Room', outlet: 1, x: { u: 'hall', e: 'kitchen', s: () => S.f.barricade ? 'The couch is jammed against the front door from the inside. Try the garage, or PULL the couch back.' : 'front_yard', out: () => S.f.barricade ? 'The couch is jammed against the front door from the inside. Try the garage, or PULL the couch back.' : 'front_yard' },
-    desc: 'A couch, a coffee table with three remotes (you know how only one works), and a TV on the wall. The front door is to the south, the kitchen is east, and the stairs go up.',
-    scn: { 'table coffee remotes remote': 'You find the right remote on the fourth try. Then remember the TV also has a power button.', 'window curtains': () => S.f.barricade ? 'Through the curtain you see a dark shape bumping slowly into your porch railing.' : 'The front yard looks empty. For now.' } },
+    desc: 'A couch, a coffee table with three remotes, and a TV on the wall. The front door is to the south, the kitchen is east, and the stairs go up.',
+    scn: { 'table coffee remotes remote': 'Three remotes. None of them turns on the TV. The button on the TV does.', 'window curtains': () => S.f.barricade && S.moves >= 30 ? 'Through the curtain you see a dark shape bumping slowly into your porch railing.' : 'The front yard looks empty. For now.' } },
   kitchen: { name: 'Kitchen', outlet: 1, x: { w: 'living', e: 'garage' },
-    desc: () => 'A tidy kitchen, tidier than usual, because Mom cleaned before her shift. A fridge in the corner ' + (S.f.power ? 'hums' : 'sits silent') + ', covered in magnets. A dish rack sits by the sink. The living room is west and a door east leads to the garage.',
-    scn: { 'sink dishes counter': 'Mom\'s one passive-aggressive dish, left to soak.', 'door back window': 'The back window shows the fence and nothing else. Quiet.' } },
+    desc: () => 'A tidy kitchen. Mom cleans when she is worried. A fridge in the corner ' + (S.f.power ? 'hums' : 'sits silent') + ', covered in magnets. A dish rack sits by the sink. The living room is west and a door east leads to the garage.',
+    scn: { 'sink dishes counter': 'One coffee cup in the sink, still half full. She left in a hurry.', 'door back window': 'The back window shows the fence and nothing else.' } },
   garage: { name: 'Garage', outlet: 1, x: { w: 'kitchen', sw: 'front_yard', out: 'front_yard' },
-    desc: 'A cluttered one-car garage. Your Corolla sits dead in the middle, because you left the dome light on again. A workbench runs along one wall. The big door is rolled up halfway, letting daylight in from the southwest. The kitchen is west.',
+    desc: 'A cluttered one-car garage. Your Corolla sits dead in the middle. You left the dome light on again. A workbench runs along one wall. The big door is rolled up halfway, letting daylight in from the southwest. The kitchen is west.',
     scn: { 'car corolla hatchback': 'The battery is dead, the tire is flat, and Maple Street is a parking lot anyway. Walking it is.', 'workbench bench': 'Tools, jars of screws, and a toolbox. Dad\'s old stuff.', 'door garage': 'Rolled up halfway. You could duck out to the southwest.' } },
   front_yard: { name: 'Front Yard', x: { n: () => S.f.barricade ? 'You barricaded the front door from the inside. Try the garage.' : 'living', in: () => S.f.barricade ? 'You barricaded the front door from the inside. Try the garage.' : 'living', ne: 'garage', s: 'maple' },
     desc: 'A small lawn that your mom insists on calling "curb appeal". The front door is to the north, the garage to the northeast, and Maple Street is south. There is a small mailbox here.',
-    scn: { 'lawn grass yard': 'Short, green, and soon to be a battlefield.', 'door house': 'The front door leads north into the living room.' } },
+    scn: { 'lawn grass yard': 'Short and green. Mom mows it on Sundays.', 'door house': 'The front door leads north into the living room.' } },
   maple: { name: 'Maple Street', x: { n: 'front_yard', w: 'porch', e: 'quik', s: 'main_st' },
     desc: 'A quiet suburban street of identical houses, each with an identical lawn. Your house is to the north. Mrs. Alvarez\'s porch is west, the Quik-Stop stands on the corner to the east, and Main Street runs south. An abandoned SUV sits crooked in the road, door open, its radio murmuring.',
-    scn: { 'suv car': 'Keys in the ignition, engine dead, and a half-eaten breakfast burrito on the dash. Someone left in a hurry.', 'houses house street': 'All the curtains are drawn.' } },
+    scn: { 'suv car': 'Keys in the ignition, engine dead, and a half-eaten breakfast burrito on the dash. Whoever was driving did not come back.', 'houses house street': 'All the curtains are drawn.' } },
   porch: { name: "Mrs. Alvarez's Porch", x: { e: 'maple' },
     desc: 'A neat porch with a welcome mat that says BLESS THIS MESS, three potted plants, and a locked front door with a curtained window. Maple Street is east.',
     scn: { 'mat plants plant': 'The plants are thriving. Mrs. Alvarez has never missed a watering.', 'window curtain curtains': 'The curtain twitches. Someone is watching you.' } },
   quik: { name: 'Quik-Stop', outlet: 1, x: { w: 'maple', out: 'maple', n: 'stockroom' },
-    desc: 'A brightly lit convenience store with rows of chips, a coffee machine, and a rack of energy drinks. The checkout counter is abandoned. A door behind it leads north to the stockroom. The street is west.',
-    scn: { 'counter register checkout': 'The register drawer is open and empty. A lottery ticket is half-scratched. Priorities.', 'chips snacks shelves rack': 'Entire aisles of salty regret.', 'coffee machine': () => S.f.power ? 'The coffee machine is still on. The glass pot is cold.' : 'The coffee machine is dead. The glass pot is cold.' } },
+    desc: () => (S.f.power ? 'A brightly lit' : 'A dim') + ' convenience store with rows of chips, a coffee machine, and a rack of energy drinks. The checkout counter is abandoned. A door behind it leads north to the stockroom. The street is west.',
+    scn: { 'counter register checkout': 'The register drawer is open and empty. A lottery ticket lies next to it, half-scratched.', 'chips snacks shelves rack': 'Most of it is still here. Nobody had time to loot.', 'coffee machine': () => S.f.power ? 'The coffee machine is still on. The glass pot is cold.' : 'The coffee machine is dead. The glass pot is cold.' } },
   stockroom: { name: 'Quik-Stop Stockroom', dark: 1, x: { s: 'quik' },
     desc: 'A cramped stockroom with cases of soda stacked to the ceiling and a metal shelf. The only way out is south.',
-    scn: { 'cases soda boxes': 'Cases of off-brand cola. Enough to survive on, if you hate your teeth.', 'shelf': 'A metal shelf with a few forgotten odds and ends.' } },
+    scn: { 'cases soda boxes': 'Cases of off-brand cola.', 'shelf': 'A metal shelf with a few odds and ends.' } },
   main_st: { name: 'Main Street', x: { n: 'maple', w: 'cafe', e: 'hardware', s: 'square' },
     desc: 'Millbrook\'s one "downtown" street: brick storefronts, a vape shop that used to be a bank, and banners for a street fair that won\'t be happening. Maple Street is north. The Brew Haha Cafe is to the west, Handy Hank\'s Hardware to the east, and Town Square lies south.',
-    scn: { 'banners banner fair': 'FALL FESTIVAL - COME ONE, COME ALL. Not anymore.', 'shops storefronts vape bank': 'Dark windows. The OPEN signs are all still on.' } },
+    scn: { 'banners banner fair': 'FALL FESTIVAL - COME ONE, COME ALL. Not anymore.', 'shops storefronts vape bank': () => S.f.power ? 'Nobody inside. The OPEN signs are all still on.' : 'Dark windows and dead OPEN signs.' } },
   cafe: { name: 'Brew Haha Cafe', outlet: 1, x: { e: 'main_st', out: 'main_st' },
     desc: 'An overpriced cafe with mismatched thrift-store chairs, a chalkboard menu, and a sign: "WIFI: espresso123". Half-drunk drinks sit on every table. The door is east.',
-    scn: { 'menu chalkboard board': 'Today\'s special: Pumpkin Spice Everything. The last item is crossed out and replaced with "RUN".', 'tables table chairs chair': 'Half-finished oat-milk lattes and a phone left face-down. Whoever sat here left fast.', 'sign wifi': 'You try the password. Connected! Then nothing loads. Of course.' } },
+    scn: { 'menu chalkboard board': 'Today\'s special: Pumpkin Spice Everything. The last item is crossed out and replaced with "RUN".', 'tables table chairs chair': 'Half-finished oat-milk lattes and a phone left face-down. Whoever sat here left fast.', 'sign wifi': () => S.f.power ? 'You try the password. Connected! Then nothing loads.' : 'The password still works. The wifi does not.' } },
   hardware: { name: "Handy Hank's Hardware", outlet: 1, x: { w: 'main_st', out: 'main_st' },
     desc: 'Narrow aisles of paint, pipe fittings, and bins of screws. A pegboard of tools covers the back wall. The door is west.',
-    scn: { 'pegboard tools wall': 'Hammers, wrenches, a lot of things for a normal Saturday.', 'aisles paint bins screws': 'All the screws you could ever want. Not what you need.' } },
+    scn: { 'pegboard tools wall': 'Hammers, wrenches, everything for a normal weekend.', 'aisles paint bins screws': 'Paint and screws. Nothing you need today.' } },
   square: { name: 'Town Square', x: { n: 'main_st', w: 'pharmacy', e: 'police', s: 'hospital', se: 'riverside', sw: 'mall', nw: 'park', ne: 'ramp' },
     desc: 'The heart of Millbrook: a dry fountain and a statue of Founder Josiah Millbrook, wearing a traffic cone. A sign reads WELCOME TO MILLBROOK - POP. 14,208 (someone has crossed out the number). Main Street is north. The pharmacy is west, the police station east, and St. Brigid\'s Hospital south. Roads lead southeast to the river, southwest to the Galleria mall, northwest to Greenwood Park, and northeast to the Route 9 on-ramp.',
-    scn: { 'statue josiah founder cone': 'Founder Josiah Millbrook, 1802-1871, topped with a traffic cone. A Millbrook tradition. He looks resigned.', 'fountain': 'Dry since the budget cuts. A few coins glint in the dust. Nobody is wishing today.', 'sign': 'WELCOME TO MILLBROOK - POP. 14,208. The number has been scratched out and replaced with a question mark.' } },
+    scn: { 'statue josiah founder cone': 'Founder Josiah Millbrook, 1802-1871, topped with a traffic cone. Somebody puts it back every time the town takes it down.', 'fountain': 'Dry since the budget cuts.', 'sign': 'WELCOME TO MILLBROOK - POP. 14,208. The number has been scratched out and replaced with a question mark.' } },
   pharmacy: { name: 'Millbrook Pharmacy', x: { e: 'square', out: 'square' },
     desc: 'Shelves of cold medicine, greeting cards, and seasonal candy that has been on sale since August. The pharmacy counter is at the back. The square is east.',
-    scn: { 'counter pharmacy shelf shelves': 'A shelf of pickup bags labeled in neat handwriting.', 'cards candy': 'Get Well Soon cards. Ironic.' } },
+    scn: { 'counter pharmacy shelf shelves': 'A shelf of pickup bags labeled in neat handwriting.', 'cards candy': 'A whole rack of Get Well Soon.' } },
   police: { name: 'Police Station', x: { w: 'square', out: 'square', d: () => S.f.evid ? 'evidence' : 'The evidence room door at the foot of the stairs is shut tight: reinforced steel, with a heavy lock.' },
     desc: 'The station lobby is ransacked: overturned chairs, a front desk, and a bulletin board of faded notices. A stairwell leads down to the evidence room. The square is west.',
-    scn: { 'desk front': 'The sergeant\'s coffee is still warm. That is concerning.', 'board bulletin notices': 'MISSING: tabby cat "Biscuit"? No, wait, that\'s a dog. A different dog. The handwriting is shaky.', 'stairs stairwell': 'The stairs go down to a steel door.' } },
+    scn: { 'desk front': 'A sign-in sheet. The last name on it is from four this morning.', 'board bulletin notices': 'A lost cat, a stolen bike, a bake sale. Across all of it, in fresh marker: IF YOU ARE BITTEN, STAY OUTSIDE.', 'stairs stairwell': 'The stairs go down to a steel door.' } },
   evidence: { name: 'Evidence Room', dark: 1, x: { u: 'police' },
     desc: 'Rows of metal shelves, evidence bags, and labeled boxes. Everything the Millbrook PD ever confiscated is down here, mostly illegal fireworks. The stairs go up.',
     scn: { 'shelves shelf boxes bags': 'Labeled evidence bags. Mostly illegal fireworks, a lot of vapes, and a flare gun case in the corner.' } },
   hospital: { name: "St. Brigid's Hospital Lobby", x: { n: 'square', e: 'staff', w: 'ward' },
     desc: 'The sliding doors are stuck open. Overturned gurneys, scattered clipboards, and a lot of dark stains on the white floor. A sign points east to STAFF ONLY, and the ward wing is west. The square is north.',
-    scn: { 'gurney gurneys gurneys': 'Empty, and not by choice.', 'clipboards clipboard': 'Patient notes: "fever, aggression, tried to bite triage nurse." That last one is underlined.', 'sign': 'STAFF ONLY, with an arrow east.', 'stains stain floor': 'You look away.' } },
+    scn: { 'gurney gurneys gurneys': 'Empty. The straps on one of them have been torn through.', 'clipboards clipboard': 'Patient notes, from around midnight: "Fever. Aggression. Tried to bite triage nurse." The last line is underlined.', 'sign': 'STAFF ONLY, with an arrow east.', 'stains stain floor': 'You look away.' } },
   staff: { name: 'Nurses\' Staff Room', outlet: 1, x: { w: 'hospital', out: 'hospital' },
     desc: 'A break room with a mini-fridge, a corkboard, and a row of lockers. One locker has your mom\'s name on it, in her handwriting. The lobby is west.',
     scn: { 'fridge': 'Someone\'s lunch has a label: "DO NOT TOUCH, DEBRA".', 'corkboard board': 'Staff roster, a flyer for a pizza party. "Mandatory fun."', 'lockers': 'A row of gray lockers. Your mom\'s is easy to spot: it has a sticker of you at age six.' } },
   ward: { name: "St. Brigid's Ward", x: { e: 'hospital' },
-    desc: 'A long ward of curtained beds, most of them empty, one of them very much not. Charts hang from rails, an IV stand lies on its side, and the lights buzz at half strength. The lobby is east.',
+    desc: 'A long ward of curtained beds, most of them empty. One is not. Charts hang from rails, an IV stand lies on its side, and the emergency lights buzz overhead. The lobby is east.',
     scn: { 'beds bed curtains curtain': 'You check the occupied bed from a safe distance. Then you stop checking.', 'charts chart': 'Every chart ends with the same underlined word: BITTEN.', 'iv stand': 'The bag is long empty.', 'figure body delgado': 'A man in a police uniform, half out of bed, very still. His badge is missing; it must have fallen.' } },
   mall: { name: 'Galleria Mall Atrium', x: { ne: 'square', e: 'electronics', w: 'sports', s: 'foodcourt' },
     desc: 'The mall is eerily quiet. The skylights spill light onto a frozen escalator and a fountain filled with pennies and one abandoned stroller. Zap! Electronics is east, Sports Depot is west, and the food court is south. The exit to the square is northeast.',
-    scn: { 'fountain pennies': 'Full of wishes. None of them came true.', 'escalator': 'Frozen mid-ride. Nobody is on it.', 'stroller': 'Empty. You decide not to think about it.', 'skylights skylight': 'Bright. It does not match the mood.' } },
+    scn: { 'fountain pennies': 'Years of pocket change, gone green.', 'escalator': 'Stopped. A shopping bag sits halfway up.', 'stroller': 'Empty. There is a blanket on the floor beside it.', 'skylights skylight': 'Clear blue sky. It is a nice day out there.' } },
   electronics: { name: 'Zap! Electronics', outlet: 1, x: { w: 'mall', out: 'mall' },
     desc: () => (S.f.power ? 'Walls of TVs, all showing the same emergency broadcast on a dozen different brands.' : 'Walls of dead TVs, each reflecting your own tired face.') + ' A demo table displays gadgets. The mall atrium is west.',
     scn: { 'tvs tv television': () => S.f.power ? 'The same newscaster, in a dozen different color profiles. She has stopped blinking.' : 'Dark screens. You can see yourself in them, which is worse.', 'table demo gadgets': 'Smartwatches, earbuds, drones, and one extremely loud speaker.' } },
   sports: { name: 'Sports Depot', x: { e: 'mall', out: 'mall' },
     desc: 'Aisles of team jerseys, treadmills, and camping gear. A wall of hockey sticks and baseball bats lines the back. The mall atrium is east.',
-    scn: { 'jerseys jersey': 'Sizes S through XXL. All sold out of anything fashionable.', 'treadmill treadmills': 'Nobody is running. That is the problem.', 'camping gear tents': 'A display tent with a sign: "FOR THE ADVENTURER IN YOU". Okay.' } },
+    scn: { 'jerseys jersey': 'Millbrook Millers, home and away.', 'treadmill treadmills': () => S.f.power ? 'One is still running, very slowly, with nobody on it.' : 'All stopped.', 'camping gear tents': 'A display tent. Somebody has slept in it.' } },
   foodcourt: { name: 'Galleria Food Court', outlet: 1, x: { n: 'mall', w: 'arcade' },
-    desc: 'A wide food court ringed by shuttered stalls: a pizza counter, a noodle bar, and a smoothie place called Just Kale It. Trays and chairs are scattered everywhere. The atrium is north and an arcade glows to the west.',
-    scn: { 'stalls stall pizza noodle noodles': 'All shuttered, except the noodle bar, which has been recently disturbed.', 'trays chairs tables': 'A food fight happened here. Or the other thing.', 'smoothie kale': 'Just Kale It. Someone already did.' } },
+    desc: () => 'A wide food court ringed by shuttered stalls: a pizza counter, a noodle bar, and a smoothie place called Just Kale It. Trays and chairs are scattered everywhere. The atrium is north and an arcade ' + (S.f.power ? 'glows' : 'sits dark') + ' to the west.',
+    scn: { 'stalls stall pizza noodle noodles': 'All shuttered, except the noodle bar, which has been recently disturbed.', 'trays chairs tables': 'Chairs on their sides, trays on the floor. People ran.', 'smoothie kale': 'Just Kale It. The blender is the only thing nobody has touched.' } },
   arcade: { name: 'Galaxy Warp Arcade', outlet: 1, x: { e: 'foodcourt' },
     desc: () => 'A dim arcade of dead cabinets, one of which ' + (S.f.power ? 'still blinks INSERT COIN in cheerful green' : 'sits dark, its INSERT COIN long gone') + '. Prize tickets spill from a busted machine like a paper waterfall. The food court is east.',
-    scn: { 'cabinets cabinet games': 'Racing games, light-gun games, and a claw machine full of plush zombies. Prescient.', 'tickets ticket': 'Thousands of them. Finally enough for the plastic vampire fangs.', 'claw plush': 'A claw machine full of plush zombies. Someone knew.' } },
+    scn: { 'cabinets cabinet games': 'Racing games, light-gun games, and a claw machine.', 'tickets ticket': 'Thousands of them. Finally enough for the plastic vampire fangs.', 'claw plush': 'A claw machine full of plush zombies. They were cuter yesterday.' } },
   riverside: { name: 'Riverside Walk', x: { nw: 'square', e: 'harbor', n: 'skate' },
     desc: 'A jogging path along the slow, brown Millbrook River. Gulls scream overhead. Harbor Road continues east toward the docks, and the Millbrook Skate Park is just north. A road leads northwest back to the square.',
-    scn: { 'river water': 'Slow and brown. You do not want to know what is in it.', 'gulls gull birds': 'Screaming, like the rest of the town.', 'path': 'A jogging path. Nobody jogs today.' } },
+    scn: { 'river water': 'Slow and brown. A single running shoe floats past.', 'gulls gull birds': 'They are the loudest thing in town.', 'path': 'It follows the river east to the docks.' } },
   skate: { name: 'Millbrook Skate Park', x: { s: 'riverside', se: 'harbor' },
     desc: 'Concrete bowls, rails, and a half-pipe covered in layers of graffiti. The park is empty. The river path is south, and a gap in the fence leads southeast to Harbor Road.',
     scn: { 'bowl bowls rails rail halfpipe ramp': 'Dozens of tags, a few memorial ones. You remember kids learning to kickflip here. You never did.', 'graffiti tags': 'Tags layered on tags. One says "STAY WEIRD". Another, newer: "THEY\'RE COMING".' } },
   harbor: { name: 'Harbor Road', x: { w: 'riverside', nw: 'skate', e: 'pier_gate' },
     desc: 'A wide road lined with shipping containers, closed seafood shacks, and a rusted chain-link fence. The smell of salt and something worse hangs in the air. The river path is west, a gap in the fence leads northwest to the skate park, and the Pier 9 gate is east.',
-    scn: { 'containers container': 'Stacked three high. A good place for something to be hiding.', 'fence chain link': 'The fence is dented in places, as if someone pushed against it. Hard.' } },
+    scn: { 'containers container': 'Stacked three high, with narrow gaps between them.', 'fence chain link': 'The fence is dented in places, as if someone pushed against it. Hard.' } },
   pier_gate: { name: 'Pier 9 Gate', outlet: 1, gen: 1, x: { w: 'harbor', e: () => S.f.gate ? 'pier' : 'The gate is shut. The guard shakes his head. "Pass first."' },
     desc: 'A steel gate topped with razor wire guards the entrance to Pier 9. A grim-faced guard in a hi-vis vest watches from behind a barrier, a clipboard in one hand and a rifle slung over his shoulder. A generator chugs beside the barrier, with a spare outlet on its side. Beyond the gate you can see the pier, and a white ferry waiting. Harbor Road is west.',
     scn: { 'gate fence wire barrier': () => S.f.gate ? 'The gate is open. Beyond it, the pier.' : 'A heavy steel gate with razor wire. Behind it, the pier and the boat.', 'ferry boat pier': 'You can see it from here: a white ferry with a red stripe, engines idling.', 'clipboard': 'A manifest of names. Yours is not on it. Yet.', 'generator outlet': 'The guard\'s generator, chugging away. Its spare outlet still has juice, even when nothing else in town does.' } },
@@ -151,40 +156,40 @@ const rooms = {
     scn: { 'survivors people crowd': 'Maybe fifty people, quiet and exhausted. Some are crying. Some are asleep standing up.', 'gangway deckhand': 'A deckhand in an orange vest, ticking names off a list. "Keep it moving," he says, gently.', 'water': 'Cold and dark. The far shore is just a smudge.' } },
   park: { name: 'Greenwood Park', x: { se: 'square', n: 'trailhead', e: 'pond' },
     desc: 'A big, shady park with a playground, picnic tables, and a duck pond to the east. A trail leads north toward Mount Kestrel. A road goes southeast to the town square.',
-    scn: { 'playground swings swing slide': 'The swings are still moving, slightly.', 'pond ducks duck': 'The ducks are gone. Or avoiding the topic.', 'tables picnic': 'A picnic abandoned mid-meal. A sandwich with one bite.' } },
+    scn: { 'playground swings swing slide': 'The swings are still moving, slightly.', 'pond ducks duck': 'Not a duck in sight.', 'tables picnic': 'A backpack, a flask, a sandwich with one bite out of it.' } },
   pond: { name: 'Duck Pond', x: { w: 'park' },
     desc: 'A scummy pond with a leaning bench and a shopping cart poking out of the water like a shipwreck. No ducks. The park is west.',
-    scn: { 'trolley cart': 'Every pond has one. Nobody knows how. Nobody ever will.', 'bench': 'A plaque reads: IN MEMORY OF GERALD, WHO FED THE DUCKS. Gerald is not here either.', 'water ducks duck': 'Something ripples once, far out. You decide it was a fish.' } },
+    scn: { 'trolley cart': 'Every pond has one. Nobody knows how. Nobody ever will.', 'bench': 'A plaque reads: IN MEMORY OF GERALD, WHO FED THE DUCKS. Gerald is not here either.', 'water ducks duck': 'Something ripples once, far out. Probably a fish.' } },
   trailhead: { name: 'Kestrel Trailhead', x: { s: 'park', n: 'switchback' },
     desc: 'A gravel lot and a wooden signboard where the trail begins. Mount Kestrel looms to the north, gray rock and dark pine. The park is south.',
-    scn: { 'sign signboard board map': 'KESTREL TRAIL - RANGER STATION 1.2 MI. Someone has added: "HALCYON, GO LEFT AT THE MINE" in marker, and then thought better of it and scribbled it out.', 'mountain mount kestrel': 'Gray, forested, and quiet. A good place to hide.' } },
+    scn: { 'sign signboard board map': 'KESTREL TRAIL - RANGER STATION 1.2 MI. Someone has added: "HALCYON, GO LEFT AT THE MINE" in marker, and someone else has tried to scribble it out.', 'mountain mount kestrel': 'Gray rock above dark forest. There is a green roof partway up.' } },
   switchback: { name: 'Switchback Trail', x: { s: 'trailhead', e: 'lookout', n: () => S.f.ranger ? 'ranger' : 'The Ranger Station door at the top of the trail is locked, a heavy dead-bolt.' },
     desc: 'The trail zigzags up the mountainside through dark pines. At the top stands a stout log building with a green roof: the Ranger Station. A weathered sign hangs on its door. A wooden lookout platform juts from the slope to the east. The trailhead is south.',
-    scn: { 'pines trees pine': 'Tall, dark, and quiet. You can almost hear the mountain breathing.', 'building station roof': 'A log cabin with a green roof, the Ranger Station. Its door is shut.' } },
+    scn: { 'pines trees pine': 'Close together and very dark underneath.', 'building station roof': 'A log cabin with a green roof, the Ranger Station. Its door is shut.' } },
   lookout: { name: 'Kestrel Lookout', x: { w: 'switchback' },
     desc: 'A wooden platform above the treeline with a coin-op telescope and a view of all of Millbrook: the river, the mall, and thin smoke rising in three places. The trail is west.',
-    scn: { 'telescope': 'It wants a dollar. You look anyway, because the apocalypse has loosened its coin mechanism. The town looks small and quiet, which is somehow worse.', 'view town smoke': 'Three columns of smoke: downtown, the hospital, and somewhere near your street.' } },
+    scn: { 'telescope': 'It wants a dollar, but the coin slot is broken and it works anyway. You find your street, then your house. Nothing is moving there.', 'view town smoke': 'Three columns of smoke: downtown, the hospital, and somewhere near your street.' } },
   ranger: { name: 'Ranger Station', outlet: 1, x: { s: 'switchback', n: 'mine' },
     desc: 'A cozy cabin with a woodstove, a wall map of Mount Kestrel, and a gun rack, empty. A desk sits under the window. A dark doorway leads north into the old mine tunnel. The door south leads back to the trail.',
-    scn: { 'map wall': 'Mount Kestrel, hand-drawn: trails, the old Kestrel Mine, and a mark labeled "H" deep in the mountain, circled twice.', 'stove woodstove': 'Cold. Nobody has been here in days.', 'desk window': 'Neatly organized. The ranger was a tidy person.', 'rack gun': 'Empty. They took it with them.' } },
+    scn: { 'map wall': 'Mount Kestrel, hand-drawn: trails, the old Kestrel Mine, and a mark labeled "H" deep in the mountain, circled twice.', 'stove woodstove': 'Still faintly warm.', 'desk window': 'Neat and squared away, apart from the logbook.', 'rack gun': 'Empty.' } },
   mine: { name: 'Old Mine Tunnel', dark: 1, x: { s: 'ranger', n: 'bunker_door' },
     desc: 'A long, timber-braced tunnel descending into the mountain. Rusted rails run along the floor, and the air is cold and smells of stone. The tunnel continues north. The ranger station is south.',
     scn: { 'rails rail track': 'Rusty narrow-gauge mine rails.', 'timber beams braces': 'Black with age.' } },
   bunker_door: { name: 'Halcyon Gate', x: { s: 'mine', n: () => S.f.swiped && S.f.coded ? 'END_BUNKER' : 'The blast door is sealed.' },
     desc: 'The tunnel ends in a perfectly smooth concrete wall, in the middle of which is a massive steel blast door, three feet thick, with a green HALCYON logo. Beside it is a keypad and a card slot, both glowing patiently. The tunnel leads south.',
-    scn: { 'door blast': () => S.f.swiped && S.f.coded ? 'The door stands open. Warm light spills from inside.' : 'A gigantic blast door. It looks like it could survive anything, which is the point.', 'logo halcyon': 'A green HALCYON logo, a stylized bird. "Peace for generations," it says.' } },
+    scn: { 'door blast': () => S.f.swiped && S.f.coded ? 'The door stands open. Warm light spills from inside.' : 'A gigantic blast door. There is no handle on this side.', 'logo halcyon': 'A green HALCYON logo, a stylized bird. "Peace for generations," it says.' } },
   ramp: { name: 'Route 9 On-Ramp', x: { sw: 'square', e: 'afgate' },
     desc: 'Cars are jammed bumper to bumper up the ramp, doors open, engines dead. A stranded sedan sits in the middle with its trunk open. A road sign points east to FORT MARROW AIRFIELD. The town square is southwest.',
     scn: { 'cars car sedan': 'Abandoned. Doors open. A child\'s drawing is taped to a back window.', 'sign': 'FORT MARROW AIRFIELD - EAST. A hastily painted arrow adds "FLY OUT!"', 'trunk': 'Empty apart from a spare tire and a lot of dust.' } },
   afgate: { name: 'Fort Marrow Gate', x: { w: 'ramp', e: () => S.f.chain ? 'hangar' : 'A heavy chain with a padlock the size of your fist holds the gate shut.' },
     desc: 'A chain-link gate, topped with barbed wire, closes off the airfield. A thick chain and padlock secure it. Beyond, you can see an open hangar and a helipad. The on-ramp is west.',
-    scn: { 'gate fence wire': 'Chain-link and barbed wire. The kind of gate that wants to be left alone.', 'airfield hangar helipad': 'Through the fence you see a big hangar and a helipad beyond it. Nothing moves.' } },
+    scn: { 'gate fence wire': 'Chain-link, ten feet high, with barbed wire along the top.', 'airfield hangar helipad': 'Through the fence you see a big hangar and a helipad beyond it. Nothing moves.' } },
   hangar: { name: 'Hangar 3', x: { w: 'afgate', e: 'helipad' },
     desc: 'A vast hangar with a high ceiling, crates of equipment, and a jeep with its door hanging open. Open bay doors to the east lead to the helipad. The gate is west.',
-    scn: { 'crates crate equipment': 'Military crates, stamped and sealed. You are not qualified for any of it.', 'jeep': 'Abandoned, key in ignition, door open. Great, if you were going anywhere on wheels.' } },
+    scn: { 'crates crate equipment': 'Military crates, stamped and sealed.', 'jeep': 'The key is in the ignition and the battery is flat. Somebody left the radio on.' } },
   helipad: { name: 'Helipad', x: { w: 'hangar' },
     desc: 'A broad concrete pad painted with a big white H. Beyond it, a fence, then fields. The sky is huge and empty. The hangar is west.',
-    scn: { 'pad h helipad': 'A big white H. Waiting.', 'sky': 'Huge and empty. No helicopters. Yet.', 'fence fields': 'Fields of dry grass, gold in the sun. Quiet and strange.' } }
+    scn: { 'pad h helipad': 'A big white H. Waiting.', 'sky': 'Huge and empty. No helicopters. Yet.', 'fence fields': 'Dry grass, gold in the sun, all the way to the trees.' } }
 };
 
 // ---------------------------------------------------------------- ITEMS
@@ -194,46 +199,46 @@ const items = {
     on: { switchon: () => { if (S.bat <= 0) return 'Nothing happens. It is dead.'; if (S.f.phone_on) return 'It is already on.'; S.f.phone_on = 1; return 'The screen lights up.'; }, switchoff: () => { S.f.phone_on = 0; return 'The screen goes dark. Battery saved.'; }, use: () => 'Your phone, in a cracked rose-gold case. ' + phoneScreen() } },
   charger: { n: 'a phone charger', al: 'charger cable cord charging', at: 'bedroom', lst: '', d: 'A white wall charger with a frayed cable you have been meaning to replace since 2022. It only works where there is an outlet and power.', on: { use: () => { V.plug.fn(null, null, {}); return true; } } },
   hoodie: { n: 'an oversized hoodie', al: 'hoodie sweatshirt sweater hood', at: 'bedroom', wear: 1, armor: 1, lst: 'An oversized hoodie hangs off the desk chair.',
-    d: 'Heather gray, enormous, and thick enough to count as armor. "TOUCH GRASS" is printed on one sleeve. Ironically, that is now the plan.' },
+    d: 'Heather gray, enormous, and thick enough to count as armor. "TOUCH GRASS" is printed on one sleeve. That is now the plan.' },
   backpack: { n: 'a backpack', al: 'backpack bag pack rucksack', at: 'bedroom', lst: 'Your backpack slumps in the corner.', cont: 1, open: 1, pts: ['pack', 1], d: 'A sturdy backpack covered in enamel pins. It holds about eight things.', on: { use: () => 'Try PUT something IN the backpack.' } },
-  airpods: { n: 'a pair of earbuds', al: 'airpods earbuds earphones buds headphones case', at: 'bedroom', lst: 'A pair of earbuds sits on the desk.', d: 'Your earbuds. The case is at 3%. Not much help, but noise-cancelling would be nice right now.',
-    on: { wear: () => 'You pop them in. The world goes pleasantly silent, and instantly you remember that is a terrible idea right now. You take them out.' } },
+  airpods: { n: 'a pair of earbuds', al: 'airpods earbuds earphones buds headphones case', at: 'bedroom', lst: 'A pair of earbuds sits on the desk.', d: 'Your earbuds. The case is at 3%.',
+    on: { wear: () => 'You pop them in. The world goes silent. You would not hear anything coming. You take them out.' } },
   firstaid: { n: 'a first-aid kit', al: 'first aid kit firstaid medkit', at: 'bathroom', lst: 'A first-aid kit sits on the shelf.', pts: ['kit', 2], d: 'A red plastic box with a white cross. Bandages, antiseptic, tape. Enough for one good patch-up.',
     on: { use: () => healKit('firstaid', 2) } },
   note: { n: 'a sticky note', al: 'note sticky paper', at: 'kitchen', lst: 'A sticky note is stuck to the fridge door.', read: 1, pts: ['note', 2],
-    d: 'In Mom\'s handwriting: "Kiddo - hospital called me in early, something\'s going on. Door locked, stay inside, I\'ll call. There\'s pad thai in the fridge. Don\'t forget to eat. Love you. - Mom xx"' },
+    d: 'In Mom\'s handwriting: "Kiddo - I didn\'t want to wake you. It\'s bad at work, worse than they\'re saying. If you can\'t reach me, I\'ll leave word in my locker in the staff room. There\'s pad thai in the fridge. Eat it. Love you. - Mom xx"' },
   fridge: { n: 'the fridge', al: 'fridge refrigerator', at: 'kitchen', lst: '', fixed: 1, cont: 1, d: 'A stainless-steel fridge covered in magnets.' },
-  drink: { n: 'an energy drink', al: 'drink energy can gnarly blue', at: 'in:fridge', eat: 'You crack it open and drink it in one go. Your heart does a drum solo. You feel capable of anything, which is the effect of 160mg of caffeine and nothing else.', heal: 1, d: 'A neon blue can of GNARLY BLUE energy. "Not recommended for anyone."' },
+  drink: { n: 'an energy drink', al: 'drink energy can gnarly blue', at: 'in:fridge', eat: 'You crack it open and drink it in one go. Your heart does a drum solo. You feel capable of anything.', heal: 1, d: 'A neon blue can of GNARLY BLUE energy. "Not recommended for anyone."' },
   padthai: { n: 'some leftover pad thai', al: 'pad thai leftover leftovers food takeout container', at: 'in:fridge', eat: 'Cold, glorious, and strangely emotional. A little of Mom in every bite. You feel better.', heal: 1, d: 'Mom\'s pad thai, in a container labeled "EAT ME" in her handwriting.' },
   knife: { n: 'a kitchen knife', al: 'knife kitchen blade', at: 'kitchen', lst: 'A kitchen knife is in the dish rack.', wp: { msg: 'You jab the knife into the zombie\'s skull, hard. It drops, but not before it grabs you.', risk: 1 }, d: 'A sharp chef\'s knife. Close-quarters, risky.',
     on: { tape: () => makeSpear() } },
   tv: { n: 'the TV', al: 'tv television news screen', at: 'living', lst: '', fixed: 1, d: 'A big flat-screen TV, currently off.',
-    on: { switchon: () => { if (!S.f.power) return 'You press the power button. Nothing. The power is out.'; aw('tv', 3); return 'The TV blinks on mid-sentence. A news anchor with a crooked tie is reading from paper, because the teleprompter has died: "- repeat, a Level Five contagion event is in progress in Millbrook County. Remain indoors. Do not approach anyone showing signs of aggression, fever, or an unusual gait. A map flashes with three glowing pins: PIER 9 HARBOR, MOUNT KESTREL, FORT MARROW AIRFIELD. Evacuation passes have been pushed to all phones in the county." The anchor looks off-camera, goes pale, and the feed cuts to a test pattern.'; }, switchoff: () => 'You switch it off. The silence is worse.', use: () => items.tv.on.switchon() } },
+    on: { switchon: () => { if (!S.f.power) return 'You press the power button. Nothing. The power is out.'; aw('tv', 3); return 'The TV blinks on mid-sentence. A news anchor with a crooked tie is reading from paper, because the teleprompter has died: "- repeat, a Level Five contagion event is in progress in Millbrook County. Remain indoors. Do not approach anyone showing signs of aggression, fever, or an unusual gait. A map flashes with three glowing pins: PIER 9 HARBOR, MOUNT KESTREL, FORT MARROW AIRFIELD. Boarding passes for the ferry have been sent to every phone in the county." The anchor looks off-camera, goes pale, and the feed cuts to a test pattern.'; }, switchoff: () => 'You switch it off. The silence is worse.', use: () => items.tv.on.switchon() } },
   couch: { n: 'the couch', al: 'couch sofa', at: 'living', lst: '', fixed: 1, d: 'A large, deep couch that has seen too many movie marathons. It looks heavy enough to block a door.',
     on: { use: () => barricade(), push: () => barricade(), pull: () => { if (!S.f.barricade) return 'It is already where it belongs.'; S.f.barricade = 0; return 'You drag the couch back across the floor. The front door is accessible again.'; } } },
-  frontdoor: { n: 'the front door', al: 'door front', at: 'living', lst: '', fixed: 1, d: 'Your front door. The deadbolt is thrown back, and it opens south into the front yard. Locks do not mean much right now.', on: { push: () => barricade(), open: () => 'It is already unlocked. You can go south.' } },
+  frontdoor: { n: 'the front door', al: 'door front', at: 'living', lst: '', fixed: 1, d: () => S.f.broken ? 'Split down the middle and hanging off one hinge. The front yard is south.' : 'Your front door. Mom locked it on her way out, but it opens from the inside. The front yard is south.', on: { push: () => barricade(), open: () => 'It opens from the inside. Go south.' } },
   bat: { n: 'a baseball bat', al: 'bat baseball aluminum club', at: 'garage', lst: 'A baseball bat leans against the wall.', pts: ['weapon', 3], wp: { msg: 'You swing the bat with everything you have. The zombie\'s head snaps sideways and it goes down. Quiet again.' }, d: 'A dented aluminum bat, bruised from many seasons of Little League. Reassuringly heavy.' },
   toolbox: { n: 'a toolbox', al: 'toolbox box tool tools', at: 'garage', lst: 'A red toolbox sits on the workbench.', fixed: 1, cont: 1, d: 'A dented red metal toolbox with a rusty latch.' },
   crowbar: { n: 'a crowbar', al: 'crowbar pry bar', at: 'in:toolbox', pts: ['crowbar', 2], wp: { msg: 'You bring the crowbar down hard on the zombie. It stops moving.' }, d: 'A heavy steel crowbar. Good for prying open things. Or skulls.', on: { use: () => { const d = ['edoor', 'rdoor'].find(vis); return d ? items[d].on.pry() : 'Nothing here needs prying. (You can also ATTACK a zombie with it.)'; } } },
   mailbox: { n: 'the mailbox', al: 'mailbox mail box', at: 'front_yard', lst: '', fixed: 1, cont: 1, d: 'A small mailbox with a flag. The flag is up.' },
   leaflet: { n: 'a leaflet', al: 'leaflet pamphlet flyer brochure paper', at: 'in:mailbox', read: 1, pts: ['leaflet', 2],
     d: 'COUNTY OFFICE OF EMERGENCY PREPAREDNESS - "BE READY, MILLBROOK!" In the event of a Level Five emergency, three shelters will open:\n  1. HAVEN ISLAND (via Pier 9 Harbor) - ferry service. Your phone will receive a digital boarding pass.\n  2. BUNKER HALCYON, Mount Kestrel - entrance through the old mine tunnel. Park rangers hold the access codes.\n  3. FORT MARROW AIRFIELD - helicopter extraction. Signal with a flare at the helipad.\nPlease do not call the number on this leaflet; it is not staffed and never was.' },
-  suvradio: { n: 'the SUV radio', al: 'radio suv', at: 'maple', lst: '', fixed: 1, d: 'The SUV\'s radio is on, murmuring.', on: { listen: () => { aw('radio', 2); return 'You lean into the SUV. A calm voice repeats on a loop: "Evacuation sites are OPEN. Pier 9 Harbor. Bunker Halcyon, Mount Kestrel. Fort Marrow Airfield. Remain calm. Rangers hold the Halcyon codes. A digital pass has been sent to your phone. Remain calm."'; } } },
+  suvradio: { n: 'the SUV radio', al: 'radio suv', at: 'maple', lst: '', fixed: 1, d: 'The SUV\'s radio is on, murmuring.', on: { listen: () => { aw('radio', 2); return 'You lean into the SUV. A calm voice repeats on a loop: "Evacuation sites are OPEN. Pier 9 Harbor. Bunker Halcyon, Mount Kestrel. Fort Marrow Airfield. Remain calm. Rangers hold the Halcyon codes. A boarding pass for the ferry has been sent to your phone. Remain calm."'; } } },
   mrs: { n: 'Mrs. Alvarez', al: 'mrs alvarez woman lady neighbor door', at: 'porch', lst: '', fixed: 1, d: 'You can just see her face in the gap of the curtain: elderly, worried, and very much alive.',
-    on: { talk: () => mrsTalk(), knock: () => mrsTalk(), give: b => mrsGive(b), open: () => 'Locked, and chained on the inside. From behind it: "Don\'t come in, mija! Talk to me through the window."' } },
+    on: { talk: () => mrsTalk(), knock: () => mrsTalk(), give: b => mrsGive(b), open: () => 'Locked, and chained on the inside. From behind it: "Don\'t come in, mi amor! Talk to me through the window."' } },
   biscuit: { n: 'Biscuit the corgi', al: 'biscuit dog corgi', at: 'nowhere', lst: 'Biscuit the corgi trots along at your heels.', always: 1, fixed: 1, d: 'A rotund corgi with the confidence of a much larger dog. His tail is a blur.',
     on: { pet: () => 'You scratch behind his ears. Biscuit exhales with his whole body.', talk: () => 'Biscuit sits and listens like you are the most interesting person alive.' } },
-  water: { n: 'a bottle of water', al: 'water bottle', at: 'quik', lst: 'A bottle of water sits on the counter.', eat: 'You drink. Cold, clean, and nothing special. It tastes like survival.', d: 'A plastic bottle of spring water, cold.' },
-  chips: { n: 'a bag of chips', al: 'chips bag snack crunchos', at: 'quik', lst: 'A bag of FLAMIN\' HOT CRUNCHOS sits on a shelf.', eat: 'You crunch through them. Spicy. Your fingers are now radioactive orange. You do not regret it.', heal: 1, d: 'FLAMIN\' HOT CRUNCHOS. The bag is huge. The flavor is "mostly red".' },
+  water: { n: 'a bottle of water', al: 'water bottle', at: 'quik', lst: 'A bottle of water sits on the counter.', eat: 'You drink all of it. You had not noticed how thirsty you were.', d: 'A plastic bottle of spring water, cold.' },
+  chips: { n: 'a bag of chips', al: 'chips bag snack crunchos', at: 'quik', lst: 'A bag of FLAMIN\' HOT CRUNCHOS sits on a shelf.', eat: 'You crunch through them. Your fingers are now radioactive orange.', heal: 1, d: 'FLAMIN\' HOT CRUNCHOS. The bag is huge. The flavor is "mostly red".' },
   bank: { n: 'a power bank', al: 'power bank battery portable charger powerbank', at: 'stockroom', lst: 'A portable power bank lies on a shelf.', pts: ['bank', 2], d: () => S.f.bankUsed ? 'A drained power bank.' : 'A chunky ChargeBuddy portable battery. The little lights say it is full.',
     on: { use: () => usePower('bank') } },
   bandage: { n: 'a box of adhesive bandages', al: 'bandage bandages bandaid box adhesive', at: 'pharmacy', lst: 'A box of adhesive bandages is on the floor.', d: 'A box of adhesive bandages. Enough for one patch job.', on: { use: () => healKit('bandage', 1) } },
-  pills: { n: "Mrs. Alvarez's prescription bag", al: 'pills bag prescription alvarez medicine meds digoxin', at: 'pharmacy', lst: 'A paper bag on the pickup shelf is stapled shut and labeled ALVAREZ, ROSA.', pts: ['pills', 3], d: 'A white paper bag stapled shut: ALVAREZ, ROSA - DIGOXIN, 0.125MG. Heart medication, taken daily. Mrs. Alvarez from the end of the street.' },
+  pills: { n: "Mrs. Alvarez's prescription bag", al: 'pills bag prescription alvarez medicine meds digoxin', at: 'pharmacy', lst: 'A paper bag on the pickup shelf is stapled shut and labeled ALVAREZ, ROSA.', pts: ['pills', 3], d: 'A white paper bag stapled shut: ALVAREZ, ROSA - DIGOXIN, 0.125MG. Heart medication, taken daily. That is Mrs. Alvarez, your neighbor.' },
   hammer: { n: 'a claw hammer', al: 'hammer claw', at: 'hardware', lst: 'A claw hammer hangs on the pegboard.', pts: ['weapon', 3], wp: { msg: 'You bring the hammer down on the zombie. It stops moving.' }, d: 'A solid claw hammer. Better than nothing.' },
   cutters: { n: 'a pair of bolt cutters', al: 'bolt cutters boltcutters cutters', at: 'hardware', lst: 'A pair of bolt cutters hangs on the pegboard.', pts: ['cutters', 2], d: 'Heavy-duty bolt cutters with red rubber handles. For when a padlock stands between you and the future.', on: { use: () => vis('chain') ? items.chain.on.cut() : 'There is nothing here to cut.' } },
-  latte: { n: 'a cold oat latte', al: 'latte coffee oat cup', at: 'cafe', lst: 'A cold oat latte sits on a table.', eat: 'Lukewarm, over-sweet, and absolutely worth it. A small win in a bad week.', d: 'An oat milk latte, half-finished, with heart latte art long gone.' },
+  latte: { n: 'a cold oat latte', al: 'latte coffee oat cup', at: 'cafe', lst: 'A cold oat latte sits on a table.', eat: 'Lukewarm, over-sweet, and absolutely worth it.', d: 'An oat milk latte, half-finished, with heart latte art long gone.' },
   nightstick: { n: 'a nightstick', al: 'nightstick baton club', at: 'police', lst: 'A nightstick lies on the front desk.', pts: ['weapon', 3], wp: { msg: 'You crack the nightstick across the zombie\'s skull. It drops.' }, d: 'A standard-issue police baton. Solid, and comforting to hold.' },
-  flaregun: { n: 'a flare gun', al: 'flare gun flaregun signal', at: 'evidence', lst: 'A bright orange flare gun sits in an evidence bag tagged "EXHIBIT 14B: SPRING BREAK, PIER 9".', pts: ['flare', 4], d: 'A bright orange flare gun, already loaded. Evidence tag: "Exhibit 14B". It will definitely be used for evidence, in a sense.',
+  flaregun: { n: 'a flare gun', al: 'flare gun flaregun signal', at: 'evidence', lst: 'A bright orange flare gun sits in an evidence bag tagged "EXHIBIT 14B: SPRING BREAK, PIER 9".', pts: ['flare', 4], d: 'A bright orange flare gun, already loaded. Evidence tag: "Exhibit 14B". The sort of thing a pilot would see for miles.',
     on: { fire: () => fireFlare(), use: () => fireFlare() } },
   locker: { n: "your mom's locker", al: 'locker mom moms mothers', at: 'staff', lst: '', fixed: 1, cont: 1, d: 'A gray metal locker with "MOM (M. TORRES, RN)" on a label, and a sticker of you at age six, missing a front tooth.' },
   momnote: { n: "Mom's note", al: 'note mom moms letter paper', at: 'in:locker', read: 1, pts: ['mom', 6],
@@ -241,11 +246,11 @@ const items = {
   speaker: { n: 'a Bluetooth speaker', al: 'speaker bluetooth boombox boomblast', at: 'electronics', lst: 'A BoomBlast Bluetooth speaker sits on the demo table, fully charged.', pts: ['speaker', 2],
     d: () => S.f.spk ? 'The BoomBlast is blasting a slowed-and-reverb track at ear-splitting volume.' : 'A chunky BoomBlast Bluetooth speaker. Rated for "outdoor stadium use". It is probably loud enough to wake the dead. Literally.',
     on: { use: () => items.speaker.on.switchon(), switchon: () => { S.f.spk = 1; S.f.spk_t = 0; return 'You tap it. It immediately blasts a slowed-and-reverb remix of a song that should not exist, at maximum volume. Every dead thing in a half-mile turns its head.'; }, switchoff: () => { S.f.spk = 0; return 'You turn it off. The silence rings.'; } } },
-  hockey: { n: 'a hockey stick', al: 'hockey stick', at: 'sports', lst: 'A hockey stick leans against the wall.', pts: ['weapon', 3], wp: { msg: 'You swing the hockey stick like a slapshot. The zombie\'s head leaves the conversation.' }, d: 'A composite hockey stick. Long reach and lightweight, which is exactly what you want.' },
-  protein: { n: 'a protein bar', al: 'protein bar energy snack', at: 'sports', lst: 'A protein bar is on the checkout counter.', eat: 'Chalky, and tastes like a vanilla-flavoured brick. You feel healthier anyway.', heal: 1, d: 'A "CHOCOLATE FUDGE" protein bar. Mostly chalk.' },
+  hockey: { n: 'a hockey stick', al: 'hockey stick', at: 'sports', lst: 'A hockey stick leans against the wall.', pts: ['weapon', 3], wp: { msg: 'You swing the hockey stick like a slapshot. The zombie\'s head leaves the conversation.' }, d: 'A composite hockey stick. Light, with a long reach.' },
+  protein: { n: 'a protein bar', al: 'protein bar energy snack', at: 'sports', lst: 'A protein bar is on the checkout counter.', eat: 'Chalky, and tastes like a vanilla-flavored brick. It helps anyway.', heal: 1, d: 'A "CHOCOLATE FUDGE" protein bar. Mostly chalk.' },
   skateboard: { n: 'a skateboard', al: 'skateboard board skate', at: 'skate', lst: 'A skateboard lies abandoned at the foot of the half-pipe.', d: 'A well-worn skateboard, stickers peeling.', on: { ride: () => { return 'You attempt a kickflip. The skateboard goes one way and you go the other. A distant gull judges you silently.'; } } },
-  maya: { n: 'Maya', al: 'maya girl teen teenager barista kid', at: 'foodcourt', lst: 'A teenager in a Zap! Electronics hoodie is holed up behind the noodle bar counter, gripping a soup ladle.', fixed: 1,
-    d: 'Maybe fifteen, eyes huge, holding the ladle like a sword. Her name tag says MAYA - ASK ME ABOUT TABLETS.',
+  maya: { n: 'Maya', al: 'maya girl teen teenager barista kid', at: 'foodcourt', lst: 'A teenager in a Zap! Electronics hoodie, name tag MAYA, is holed up behind the noodle bar counter, gripping a soup ladle.', fixed: 1,
+    d: 'Maybe fifteen, eyes huge, holding the ladle like a sword. Her name tag says ASK ME ABOUT TABLETS.',
     on: { talk: () => mayaTalk(), give: g => mayaGive(g) } },
   reyes: { n: 'Officer Reyes', al: 'officer reyes policewoman cop police', at: 'police', lst: () => S.z.police > 0 ? 'Officer Reyes is pinned behind a tipped-over filing cabinet, her pistol empty, shouting at the zombies to back off.' : 'A police officer has barricaded herself behind a tipped-over filing cabinet. Her tag reads R. REYES.', fixed: 1,
     d: 'Mid-thirties, cropped hair, eyes that have seen the whole thing. She keeps her pistol low but ready.',
@@ -270,17 +275,17 @@ const items = {
   ducttape: { n: 'a roll of duct tape', al: 'duct tape roll gaffer', at: 'hardware', lst: 'A roll of duct tape sits in a bin of washers.',
     d: 'The silver kind. The correct kind. Fixes everything except the current situation.', on: { tape: () => makeSpear(), use: () => makeSpear() } },
   pipe: { n: 'a length of steel pipe', al: 'pipe steel plumbing length', at: 'hardware', lst: 'A length of steel pipe leans in the plumbing aisle.',
-    d: 'About five feet of galvanised steel pipe. Heavy and awkward on its own, but it is long, straight, and exactly the right width to tape something sharp to.', on: { tape: () => makeSpear() } },
+    d: 'About five feet of galvanized steel pipe. Heavy and awkward on its own, but it is long, straight, and exactly the right width to tape something sharp to.', on: { tape: () => makeSpear() } },
   spear: { n: 'a makeshift spear', al: 'spear pipe lance', at: 'nowhere', wp: { msg: 'You drive the spear in at full extension. The zombie drops, and you never had to get close. That was the whole point.' },
     d: 'A kitchen knife taped to a length of steel pipe with heroic amounts of duct tape. Range: better than hugging.' },
   guard: { n: 'the guard', al: 'guard officer man soldier', at: 'pier_gate', lst: '', fixed: 1, d: 'A tired man in a hi-vis vest, a rifle slung over his shoulder and a tablet scanner in one hand. He is polite in the way of someone who has been told not to shoot anybody unless necessary.',
     on: { talk: () => S.f.gate ? '"Go on through, kid. Mind the gangway."' : again('guard', '"Pass. On your phone."') || '"Boarding pass. Show me your phone. No pass, no boat. I wish I could do otherwise."', give: b => guardShow(b) } },
   boat: { n: 'the ferry', al: 'boat ferry ship sea haven', at: 'pier', lst: '', fixed: 1, go: 'END_DOCK', on: { use: () => win('END_DOCK') }, d: 'A white ferry with a red stripe. SEA HAVEN, in neat black letters. Its deck rail is crowded with tired faces.' },
   logbook: { n: "the ranger's logbook", al: 'logbook log book ranger ledger', at: 'ranger', lst: "A ranger's logbook lies open on the desk.", read: 1, pts: ['log', 3],
-    d: 'The final entry, in shaky capitals: "H. ALVAREZ, CHIEF RANGER. If you are reading this you found the station. HALCYON GATE: swipe the staff keycard (I left it on the desk, next to this book) and enter code 6174 on the keypad. The tunnel is dark - bring a light. God help us all."' },
+    d: 'The final entry, in shaky capitals: "HECTOR ALVAREZ, RANGER, RETIRED. They called me back last night to open the shelter. I have taken the first families down and I am staying to help. HALCYON GATE: swipe the spare keycard (on the desk, next to this book) and enter code 6174. The tunnel is dark - bring a light. If anyone sees my Rosa, on Maple Street, tell her I am all right."' },
   keycard: { n: 'a Halcyon keycard', al: 'keycard card halcyon staff', at: 'ranger', lst: 'A green HALCYON keycard sits on the desk.', pts: ['card', 3], d: 'A green plastic card with a gold chip. HALCYON PROJECT - STAFF ACCESS. A bird logo.',
     on: { use: () => swipe() } },
-  rangerkey: { n: 'a ranger station key', al: 'key ranger station kestrel', at: 'nowhere', d: 'A heavy brass key on a leather tag. "KESTREL STN". Hector Alvarez\'s, once.' },
+  rangerkey: { n: 'a ranger station key', al: 'key ranger station kestrel', at: 'nowhere', d: 'A heavy brass key on a leather tag. "KESTREL STN". Hector Alvarez\'s spare.' },
   rdoor: { n: 'the station door', al: 'door lock deadbolt station', at: 'switchback', lst: '', fixed: 1, d: () => S.f.ranger ? 'The Ranger Station door stands open.' : 'A heavy oak door with a dead-bolt. A small sign reads AUTHORIZED PERSONNEL ONLY.',
     on: { open: () => rangerDoor(), unlock: () => rangerDoor(), pry: b => { if (S.f.ranger) return 'It is already open.'; if (!hasTool(b, 'crowbar')) return 'You need something to pry with.'; S.f.ranger = 1; aw('rdoor', 1); return 'You jam the crowbar in and heave. The door cracks open with a splintering sound.'; } } },
   edoor: { n: 'the evidence room door', al: 'door lock evidence steel', at: 'police', lst: '', fixed: 1, d: () => S.f.evid ? 'The evidence room door is pried open.' : 'A heavy steel door with a reinforced lock. A crowbar would do it.',
@@ -335,19 +340,19 @@ function doorOpens() { return 'With a deep mechanical groan the great blast door
 // The whole speech once; after that, one line about what they still want.
 const again = (id, line) => { const told = S.f['t_' + id]; S.f['t_' + id] = 1; return told ? line : null; };
 function mrsTalk() {
-  if (S.f.pillsGiven) return 'Mrs. Alvarez, through the curtain: "Go, mija. Be safe. Hector would be proud of you."';
-  return again('mrs', 'The curtain twitches. "My heart pills, mija. From the pharmacy. Please."') || 'A curtain twitches. A voice: "Who is it? Mija, is that you? Don\'t come in, there are things in the street!" A pause. "My heart pills... I left them at the pharmacy, they are in a bag with my name on it. I cannot go out there. If you bring them, I have something that belonged to my husband Hector. He was a ranger on Mount Kestrel for thirty years."';
+  if (S.f.pillsGiven) return (S.f.s_log ? 'You tell her what the logbook said. ' : '') + 'Mrs. Alvarez, through the curtain: ' + (S.f.s_log  ? '"He is all right? He is at the shelter?" A long breath. "Thirty years, and he still cannot call. Thank you, mi amor. Go, be safe."' : '"Go, mi amor. Be safe. If you see my Hector, tell him to call me."') + '';
+  return again('mrs', 'The curtain twitches. "My heart pills, mi amor. From the pharmacy. Please."') || 'A curtain twitches. A voice: "Is that you from next door? Don\'t come in, there are things in the street!" A pause. "My heart pills are at the pharmacy, in a bag with my name on it. I cannot go out there. Bring them and I will give you my husband\'s spare key to the Ranger Station. Hector is retired, but last night they called him back up the mountain. He has not come home."';
 }
 function mrsGive(b) {
   if (!b) return 'Give her what?';
-  if (b.id !== 'pills') return 'Mrs. Alvarez peers at it. "No, mija. My pills."';
+  if (b.id !== 'pills') return 'Mrs. Alvarez peers at it. "No, mi amor. My pills."';
   if (S.f.pillsGiven) return 'She already has them.';
   S.f.pillsGiven = 1; S.at.pills = 'gone'; S.at.rangerkey = 'inv'; S.at.biscuit = S.room; S.f.dog = 1; aw('give', 6); aw('dog', 3);
-  return 'You slide the bag through the mail slot. A gasp, then a shaky laugh. "Bless you, mija!" The door chain rattles. A small hand pushes a heavy brass key out through the slot, tagged KESTREL STN. "Hector\'s. The station has everything - the logbook has the gate code. And take Biscuit! I cannot run, and he needs to." A flap at the bottom of the door bangs open, and a very round corgi shoots out, spins twice, and falls in beside you.';
+  return 'You slide the bag through the mail slot. A gasp, then a shaky laugh. "Bless you, mi amor!" The door chain rattles. A small hand pushes a heavy brass key out through the slot, tagged KESTREL STN. "Hector\'s. He said there is a shelter in the mountain, and he writes everything in his logbook. Find him, please. And take Biscuit! I cannot run, and he needs to." A flap at the bottom of the door bangs open, and a very round corgi shoots out, spins twice, and falls in beside you.';
 }
 function mayaTalk() {
-  if (S.f.maya) return '"The big slow ones come through the atrium at night, so I sleep in the cold room. You should get to the pier, seriously." She pauses. "Thanks again. For the food."';
-  return again('maya', '"Still starving. Anything edible. I am not picky anymore."') || '"Don\'t eat me, I\'m basically skin and bone - oh. You\'re ALIVE. Sorry." She lowers the ladle. "I\'ve been here since yesterday. I am so hungry I considered the kale place. The KALE place."';
+  if (S.f.maya) return '"They come through the atrium in groups, so I hide in the cold room. My mom is meeting me here. You should get to the pier, seriously." She pauses. "Thanks again. For the food."';
+  return again('maya', '"Still starving. Anything edible. I am not picky anymore."') || '"Don\'t eat me, I\'m basically skin and bone - oh. You\'re ALIVE. Sorry." She lowers the ladle. "I came in at five to do stock. I have been under this counter ever since, with no breakfast. I am so hungry I considered the kale place. The KALE place."';
 }
 function mayaGive(g) {
   if (!g) return 'Give her what?';
@@ -359,7 +364,7 @@ function mayaGive(g) {
 }
 function reyesTalk() {
   if (S.f.reyesDone) return '"Delgado was the best of us. Get yourself to one of the evac points, kid. That\'s an order. ...Please."';
-  return again('reyes', '"Delgado. St. Brigid\'s. His badge, if nothing else."') || '"Hands where I can see them - okay. Okay. Not bit." She exhales. "My partner, Delgado, went to St. Brigid\'s to help with triage. Nobody came back. If you\'re going that way... find him. Or find his badge. I just need to know."';
+  return again('reyes', '"Delgado. St. Brigid\'s. His badge, if nothing else."') || '"Hands where I can see them - okay. Okay. Not bit." She exhales. "My partner, Delgado, went to St. Brigid\'s at four this morning to help. He never called in. If you\'re going that way... find him. Or find his badge. I just need to know."';
 }
 function reyesGive(g) {
   if (!g) return 'Give her what?';
@@ -370,7 +375,7 @@ function reyesGive(g) {
 }
 function samTalk() {
   if (S.f.samDone) return '"I\'ll make it down. I\'ve got a system: hop, swear, rest, repeat. Good luck out there, legend."';
-  return again('sam', '"Bandages or a first-aid kit, legend. My ankle is begging."') || '"Rolled my ankle coming down from the peak, which is SO embarrassing, I was being literally so careful." He laughs, then winces. "I can hop it, but if you\'ve got bandages or a first-aid kit, I would owe you my actual life. No pressure."';
+  return again('sam', '"Bandages or a first-aid kit, legend. My ankle is begging."') || '"I\'m Sam. Rolled my ankle coming down from the peak, which is SO embarrassing, I was being literally so careful." He laughs, then winces. "I can hop it, but if you\'ve got bandages or a first-aid kit, I would owe you my actual life. No pressure."';
 }
 function samGive(g) {
   if (!g) return 'Give him what?';
@@ -383,7 +388,7 @@ function samGive(g) {
 function playMachine() {
   if (!S.f.power) return 'The cabinet stays dark. The power is out, and a penny will not fix that.';
   S.at.coins = 'gone'; aw('arcade', 2);
-  return 'You feed in a penny. The cabinet wheezes awake and plays a jaunty 8-bit jingle as the screen blooms: GALAXY WARP. You play one glorious, terrible game and die in forty seconds. Somewhere in the mall, something groans along to the music. Worth it.';
+  return 'You feed in a penny. The cabinet wheezes awake and plays a jaunty 8-bit jingle as the screen blooms: GALAXY WARP. You play one glorious, terrible game and die in forty seconds. Somewhere in the mall, something groans along to the music.';
 }
 function rangerDoor() {
   if (S.f.ranger) return 'The door is already open.';
@@ -398,25 +403,28 @@ function guardShow(b) {
   if (!S.f.phone_on || S.bat <= 0) return 'You hold up a black screen. The guard raises his eyebrows. "Kid. Turn it on."';
   if (!S.f.alert) return 'The guard squints at your screen. "Nothing there. Come back when you get your alert."';
   S.f.gate = 1; aw('gate', 4);
-  return 'You open the EVAC PASS and hold the phone up. His scanner beeps. "Welcome to Operation Lifeboat," he says, and unlatches the gate. "Pier\'s straight on."' + (S.f.dog ? ' He looks down at Biscuit. "Dogs are allowed. Don\'t tell anyone I said so."' : '');
+  return 'You open the boarding pass and hold the phone up. His scanner beeps. "' + fullName() + '," he reads, and checks it against your face. He unlatches the gate. "Pier\'s straight on."' + (S.f.dog ? ' He looks down at Biscuit. "Dogs are allowed. Don\'t tell anyone I said so."' : '');
 }
 function fireFlare() {
   if (!vis('flaregun')) return 'You have nothing to fire.';
-  if (S.room !== 'helipad') return 'You fire a flare. It arcs over the rooftops and falls in a fizzle of red smoke. Probably nobody saw it, but every zombie within earshot did. You decide not to do that again.';
+  if (S.room !== 'helipad') return 'You fire a flare. It arcs over the rooftops and falls in a fizzle of red smoke. Probably nobody saw it, but every zombie within earshot did. You reload.';
   return win('END_AIR');
 }
 
 // ---------------------------------------------------------------- ENDINGS
 const rank = s => s >= 100 ? 'GOATED' : s >= 85 ? 'Main Character' : s >= 65 ? 'Locked In' : s >= 45 ? 'Mid' : s >= 25 ? 'Background Character' : s >= 10 ? 'NPC' : 'Cooked';
 const ENDINGS = {
-  END_DOCK: () => 'You walk up the gangway, past a deckhand who does not look up from his list. "Name?" "...Present." He nods and ticks you off. The ferry\'s engines shudder. As Pier 9 slides away, you watch Millbrook shrink behind you: a thin column of smoke, a sky full of gulls, and a town that used to be home.\n\nBy afternoon, a green line appears on the horizon: HAVEN ISLAND. White dunes, a lighthouse, solar arrays, and kids running on real grass. A volunteer hands you a blanket and a hot meal.' +
-    (S.f.s_mom ? '\n\nAt the rail, a woman in scrubs turns around. "...Kiddo?" She crosses the deck in four strides and hugs you so hard your ribs creak. "You ate something, didn\'t you?" "Yeah, Mom. I ate something."' : '\n\nYou search the faces on the deck for Mom. She is not there. You tell yourself she took an earlier boat. You keep telling yourself that.') +
+  END_DOCK: () => 'You walk up the gangway, past a deckhand who does not look up from his list. "Name?" "' + fullName() + '." He writes it down. The ferry\'s engines shudder. As Pier 9 slides away, you watch Millbrook shrink behind you: a thin column of smoke, a sky full of gulls, and a town that used to be home.\n\nBy afternoon, a green line appears on the horizon: HAVEN ISLAND. White dunes, a lighthouse, solar arrays, and kids running on real grass. A volunteer hands you a blanket and a hot meal.' +
+    (S.f.s_mom ? '\n\nOn the dock, a woman in scrubs turns around. "...Kiddo?" She crosses the planks in four strides and hugs you so hard your ribs creak. "You ate something, didn\'t you?" "Yeah, Mom. I ate something."' : '\n\nYou do not know where Mom is. You leave her name with the volunteers, and yours, and you find a place to sit where you can see every boat come in.') +
     (S.f.dog ? '\n\nBiscuit has found the one person on the island who will give him cheese. It is a good day for Biscuit.' : '') +
-    '\n\nYou check your phone. 3% battery and no signal. You have never felt so free.\n\n      *** YOU HAVE REACHED HAVEN ISLAND ***',
-  END_BUNKER: () => 'You step through, and the blast door seals behind you with a sound like the world closing a book. A corridor of soft white light leads downward. A voice, kind and pre-recorded: "Welcome to Halcyon. You are Resident 4,112."\n\nYou walk through hydroponic gardens under purple grow lamps, a cafeteria, a library, bunk pods, and a wall-sized screen looping a sunrise. A volunteer hands you a mug of something hot. "Wi-Fi\'s halcyon_guest," she says. "No password. One bar."\n\nIt is the safest place on Earth. You are going to be here a very long time.' +
+    (lit() ? `\n\nYou check your phone. ${S.bat}% battery and no signal. ` + (S.f.s_mom ? 'For once, you do not mind.' : 'You keep checking it anyway.') : '') + '\n\n      *** YOU HAVE REACHED HAVEN ISLAND ***',
+  END_BUNKER: () => 'You step through, and the blast door seals behind you with a sound like the world closing a book. A corridor of soft white light leads downward. A calm recorded voice asks for your name, and you give it. "Welcome to Halcyon, ' + fullName() + '. You are Resident 4,112."\n\nYou walk through hydroponic gardens under purple grow lamps, a cafeteria, a library, bunk pods, and a wall-sized screen looping a sunrise. A volunteer hands you a mug of something hot. "Wi-Fi\'s halcyon_guest," she says. "No password. One bar."\n\nIt is the safest place on Earth. You are going to be here a very long time.' +
+    (S.f.s_log ? '\n\nAn old man in a ranger\'s hat is counting people in. "You found my logbook," he says. ' + (S.f.pillsGiven ? 'You tell him Rosa has her pills. He has to turn away for a moment.' : 'He asks if you came by Maple Street, and tries not to look as if it matters.') : '') +
+    (S.f.s_mom ? '\n\nThere is a radio room. You ask them to try Haven Island, and you wait. On the second night a voice crackles through. "...Kiddo? Are you eating?"' : '\n\nThere is a radio room. You ask about a nurse named Torres, from St. Brigid\'s. They add her to a long list. You check it every morning.') +
     (S.f.dog ? '\n\nBiscuit, for his part, finds the hydroponic lettuce. He is thrilled.' : '') +
     '\n\n      *** YOU HAVE REACHED BUNKER HALCYON ***',
-  END_AIR: () => 'You fire the flare. It screams skyward and blossoms into a hanging red star. For a long minute nothing happens. Then, a thud, then a rhythm, and over the treeline a helicopter swings in low, its rotor wash flattening the grass.\n\nThe loadmaster hauls you aboard by the back of your hoodie. "Where to, passenger?" he yells. "Anywhere with a door that locks!" He grins. "We\'ve got a carrier."\n\nBelow, Fort Marrow and Millbrook fall away. On the horizon, a line of gray ships. Someone hands you a blanket and a cup of terrible coffee. It is the best thing you have ever tasted.' +
+  END_AIR: () => 'You fire the flare. It screams skyward and blossoms into a hanging red star. For a long minute nothing happens. Then, a thud, then a rhythm, and over the treeline a helicopter swings in low, its rotor wash flattening the grass.\n\nThe loadmaster hauls you aboard by the back of your ' + (S.at.hoodie === 'worn' ? 'hoodie' : 'shirt') + '. "Where to, passenger?" he yells. "Anywhere with a door that locks!" He grins. "We\'ve got a carrier."\n\nBelow, Fort Marrow and Millbrook fall away. On the horizon, a line of gray ships. Someone hands you a blanket and a cup of terrible coffee. It is the best thing you have ever tasted.' +
+    (S.f.s_mom ? '\n\n"Haven Island," you shout. "My mom is there!" The loadmaster checks a list and holds up two fingers. "Supply run. Two days." You can do two days.' : '\n\nYou ask about the staff at St. Brigid\'s. The loadmaster does not know. You watch the hospital until it is too small to see.') +
     (S.f.dog ? '\n\nBiscuit rides with his head out the window, ears streaming. He has never been happier.' : '') +
     '\n\n      *** YOU HAVE BEEN EVACUATED ***'
 };
@@ -435,45 +443,45 @@ function die(why) {
 // ---------------------------------------------------------------- ENGINE
 // Nouns the room text mentions that are not worth a button: they only need to answer EXAMINE.
 const MORE = {
-  bedroom: { 'doorway hall': 'The doorway east, to the upstairs hall.', 'nightstand chair corner': 'Bedroom furniture, doing its best under the laundry.' },
+  bedroom: { 'doorway hall': 'The doorway east, to the upstairs hall.', 'nightstand chair corner': 'Buried in laundry.' },
   hall: { 'hallway hall': 'Narrow, lined with photos of you.', 'bedroom bathroom': 'A door off the hall.' },
-  bathroom: { 'avocados avocado': 'Tiny, smiling avocados.', 'medicine hall': 'Nothing to see that you have not seen.' },
+  bathroom: { 'avocados avocado': 'Tiny, smiling avocados.', 'medicine hall': 'Cough syrup and old sunscreen.' },
   living: { 'stairs staircase': 'The stairs lead up to the hall.', 'kitchen': 'The kitchen is east.' },
-  kitchen: { 'magnets magnet': 'Magnets from places Mom swears you all had fun.', 'rack dish': 'A dish rack, drying nothing in particular.', 'room living garage': 'Another part of the house.', 'water': 'The tap still works.' },
-  garage: { 'light dome': 'The dome light. The cause of all your transport problems.', 'daylight kitchen': 'Daylight southwest, the kitchen west.' },
+  kitchen: { 'magnets magnet': 'Magnets from places Mom swears you all had fun.', 'rack dish': 'A dish rack.', 'room living garage': 'Another part of the house.', 'water': 'The tap still works.' },
+  garage: { 'light dome': 'The dome light. Off now, because the battery is dead.', 'daylight kitchen': 'Daylight southwest, the kitchen west.' },
   front_yard: { 'garage street maple mailbox': 'Right where it was yesterday.' },
-  maple: { 'lawn lawns porch road': 'Very suburban. Very quiet. Too quiet.', 'store stop quik corner': 'The Quik-Stop on the corner, lights still on.', 'door dashboard keys engine': 'The SUV\'s door hangs open. The keys are in it and the engine is dead.', 'burrito breakfast': 'Half a breakfast burrito, going cold on the dash. Somebody had plans.' },
+  maple: { 'lawn lawns porch road': 'Neat lawns, empty road.', 'store stop quik corner': 'The Quik-Stop, on the corner to the east.', 'door dashboard keys engine': 'The SUV\'s door hangs open. The keys are in it and the engine is dead.', 'burrito breakfast': 'Half a breakfast burrito, going cold on the dash.' },
   porch: { 'porch street maple': 'A very neat porch.' },
   quik: { 'drinks rack store': 'A rack of energy drinks, mostly the flavors nobody wants.', 'door stockroom street': 'Stockroom north, street west.' },
   stockroom: { 'stockroom ceiling': 'Soda, floor to ceiling.' },
-  main_st: { 'street downtown brick shop cafe brew hardware square maple': 'Downtown Millbrook, all of it visible from here.' },
-  cafe: { 'drinks door': 'Cold drinks and a door back east.', 'phone': 'Somebody else\'s phone, face-down. You are raised well enough not to look.' },
-  hardware: { 'fittings pipe plumbing washers bin door': 'Plumbing supplies, washers, the works.' },
+  main_st: { 'street downtown brick shop cafe brew hardware square maple': 'The cafe is west, the hardware store east, the square south.' },
+  cafe: { 'drinks door': 'Cold drinks and a door back east.', 'phone': 'Somebody else\'s phone, face-down. It is locked.' },
+  hardware: { 'fittings pipe plumbing washers bin door': 'Plumbing supplies and washers.' },
   square: { 'road roads street pharmacy police station hospital brigid river mall galleria park greenwood ramp onramp': 'Everything in Millbrook is a short walk from the square.' },
-  pharmacy: { 'medicine greeting bags bag square': 'Cold medicine, cards, and pickup bags nobody is coming for.' },
-  police: { 'chairs chair lobby cabinet station square': 'Police furniture, much of it on its side.', 'room evidence': 'The evidence room is down the stairs, behind a steel door.' },
-  evidence: { 'fireworks case room': 'Confiscated fireworks. Do not get ideas.', 'stairs staircase': 'The stairs go back up.' },
-  hospital: { 'door doors sliding lobby ward wing square staff': 'The doors are stuck open. Nothing about this lobby is closing time.' },
+  pharmacy: { 'medicine greeting bags bag square': 'Cold medicine, cards, and pickup bags.' },
+  police: { 'chairs chair lobby cabinet station square': 'Tipped over, by the look of it, in a hurry.', 'room evidence': 'The evidence room is down the stairs, behind a steel door.' },
+  evidence: { 'fireworks case room': 'Confiscated fireworks, all damp.', 'stairs staircase': 'The stairs go back up.' },
+  hospital: { 'door doors sliding lobby ward wing square staff': 'The staff room is east, the ward is west, the square is north.' },
   staff: { 'lobby room': 'The break room. The lobby is west.' },
-  ward: { 'rails rail lights light lobby uniform': 'Half-strength light, chart rails, and the way east.' },
-  mall: { 'atrium mall square exit depot sports electronics zap court food': 'The atrium connects everything, including, unfortunately, sound.' },
-  electronics: { 'faces face broadcast atrium mall walls': 'Screens everywhere.' },
-  sports: { 'wall sticks bats aisles counter checkout atrium mall': 'Plenty of sporting goods, and not one sport in sight.' },
-  foodcourt: { 'counter bar atrium arcade ladle court': 'Food court things. The noodle bar ladle is spoken for.' },
-  arcade: { 'coin waterfall court food': 'INSERT COIN. Easy for them to say.' },
+  ward: { 'rails rail lights light lobby uniform': 'Emergency lights. The lobby is east.' },
+  mall: { 'atrium mall square exit depot sports electronics zap court food': 'Electronics is east, sports west, the food court south, the square northeast.' },
+  electronics: { 'faces face broadcast atrium mall walls': 'Screens on every wall.' },
+  sports: { 'wall sticks bats aisles counter checkout atrium mall': 'Sporting goods. The atrium is east.' },
+  foodcourt: { 'counter bar atrium arcade ladle court': 'Most of it is overturned. The atrium is north, the arcade west.' },
+  arcade: { 'coin waterfall court food': 'The coin slots still work, if the power does.' },
   riverside: { 'road harbor docks park skate square': 'Docks east, skate park north, square northwest.' },
   skate: { 'pipe park path river gap fence road harbor': 'Concrete, fencing, and a gap that leads to Harbor Road.' },
-  harbor: { 'shacks seafood gap salt smell path river park skate gate pier road': 'Salt, rot, and a long road to the pier gate.' },
-  pier_gate: { 'rifle vest hi vis hivis road harbor razor': 'Standard issue. You decide not to stare.' },
-  pier: { 'pier bags duffel gate': 'Wet planks and everything people could carry.' },
+  harbor: { 'shacks seafood gap salt smell path river park skate gate pier road': 'Shut up tight, all of it. The pier gate is east.' },
+  pier_gate: { 'rifle vest hi vis hivis road harbor razor': 'He notices you looking.' },
+  pier: { 'pier bags duffel gate': 'Wet planks, and whatever people could carry.' },
   park: { 'trail road square mount kestrel mountain park': 'The trail north heads for Mount Kestrel.' },
-  pond: { 'pond park': 'Scummy, calm, duckless.' },
+  pond: { 'pond park': 'Green water, no ducks.' },
   trailhead: { 'lot gravel trail rock pine pines park': 'Gravel, pine, and a long way up.' },
   switchback: { 'sign': 'AUTHORIZED PERSONNEL ONLY, weathered almost off.', 'lookout platform slope trail trailhead mountainside': 'The lookout is east, the trailhead is back south.' },
-  lookout: { 'platform treeline trees river mall trail millbrook': 'From up here Millbrook looks almost fine.' },
+  lookout: { 'platform treeline trees river mall trail millbrook': 'Millbrook, laid out like a map.' },
   ranger: { 'cabin doorway mine tunnel door trail': 'The tunnel is north, the trail is south.' },
   mine: { 'tunnel air stone station': 'Cold stone and stale air.' },
-  bunker_door: { 'tunnel concrete wall': 'Smooth concrete, very expensive.' },
+  bunker_door: { 'tunnel concrete wall': 'Smooth, cold, and featureless.' },
   ramp: { 'ramp road airfield square town': 'Gridlock, all the way up.' },
   afgate: { 'ramp': 'The on-ramp, back west.' },
   hangar: { 'bay doors door helipad pad gate hangar': 'Open bay doors east, the gate west.' },
@@ -497,10 +505,10 @@ const words = s => s.toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).fi
 let undoStack = [], stop = false; // undoStack: snapshots for UNDO (never saved). stop: something happened, drop the rest of a chain.
 function init() {
   pending = null; undoStack = [];
-  S = fresh();
+  S = { ...fresh(), name: S ? S.name : '' }; // RESTART keeps your name
 }
 function fresh() {
-  const s = { room: 'bedroom', moves: 0, score: 0, hp: 3, bat: 14, over: 0, verbose: 0, zt: 0, visited: {}, f: { plugged: 'bedroom', power: 1, phone_on: 1 }, at: {}, z: { hospital: 2, mine: 1, hangar: 2, ward: 1 }, rng: 22222, last: '' };
+  const s = { room: 'bedroom', moves: 0, score: 0, hp: 3, bat: 14, over: 0, name: '', verbose: 0, zt: 0, visited: {}, f: { plugged: 'bedroom', power: 1, phone_on: 1 }, at: {}, z: { hospital: 2, mine: 1, hangar: 2, ward: 1 }, rng: 22222, last: '' };
   for (const [k, v] of Object.entries(items)) { s.at[k] = v.at; if (v.open) s.f['o_' + k] = 1; if (v.armor) s.f['a_' + k] = v.armor; }
   return s;
 }
@@ -599,7 +607,7 @@ const EV = [
   [10, () => buzz()],
   [12, () => say('\nOutside, sirens begin to wail, then too many at once. Somewhere a helicopter thuds past, low.')],
   [20, () => { spawn('pharmacy', 1); spawn('quik', 1); }],
-  [30, () => { buzz(); if (S.f.barricade) say('\nSomething heavy slams the front door. The couch holds. After a while the thumping fades, and a slow shuffle moves off down the street.'); else { say('\nThe front door splinters inward!'); spawn('living', 1); } spawn('harbor', 4); }],
+  [30, () => { buzz(); if (S.f.barricade) say('\nSomething heavy slams the front door. The couch holds. After a while the thumping fades, and a slow shuffle moves off down the street.'); else { S.f.broken = 1; say('\nThe front door splinters inward!'); spawn('living', 1); } spawn('harbor', 4); }],
   [35, () => { spawn('maple', 1); spawn('main_st', 1); }],
   [45, () => { buzz(); S.f.power = 0; if (S.f.plugged && !rooms[S.f.plugged].gen) S.f.plugged = 0; say('\nThe lights flicker, die, and a fridge somewhere goes silent. The power is out. The wall outlets are dead.'); }],
   [50, () => { spawn('square', 2); spawn('cafe', 1); spawn('police', 2); spawn('park', 1); }],
@@ -652,12 +660,13 @@ function lookup(w) {
   const match = names => Object.keys(items).find(id => { if (!seen(id)) return false; const al = names(items[id]); return w.every(x => al.includes(x)); });
   return match(it => it.al.split(' ')) || (w.length > 1 ? match(it => it.al.split(' ').concat(words(it.n))) : undefined);
 }
-const GL = { 'sky': 'The sky is a flat, indifferent blue.', 'floor ground': 'Just floor.', 'wall walls': 'A wall.', 'ceiling': 'A ceiling.', 'room bathroom cafe square ward arcade': 'You take it all in.', 'me self myself yourself': 'You: a Gen Z in a hoodie, running on four hours of sleep and a fear of being offline. Not bad.' };
+const GL = { 'sky': 'The sky is a flat, indifferent blue.', 'floor ground': 'Just floor.', 'wall walls': 'A wall.', 'ceiling': 'A ceiling.', 'room bathroom cafe square ward arcade': 'You take it all in.', 'me self myself yourself': 'You: Gen Z, on four hours of sleep.' };
 function find(ph) {
   const w = ph.split(' ');
   if (w.some(x => ZW.has(x))) { if (S.z[S.room] > 0) return ZOMBIE; say('There are no zombies here.'); return null; }
   const id = lookup(w);
   if (id) return items[id];
+  if (ph === 'me' && S.name) return { scn: `${fullName()}: Gen Z, on four hours of sleep.`, fixed: 1, name: ph, word: 'me' };
   const word = w[w.length - 1], r = rooms[S.room];
   const gone = recall(w);
   if (r.dark && !lit()) { say(gone ? reminder(gone) : 'It is too dark to see anything.'); return null; }
@@ -769,7 +778,7 @@ function mapData() {
 // ---------------------------------------------------------------- PARSER
 const V = Object.create(null);
 const def = (names, fn, free) => names.split(' ').forEach(n => (V[n] = { fn, free })); // free: never costs a turn
-const PH = [[/^(am|im|i m|feel) (.+)/, 'feel $2'], [/^(is|are|will|how is|wheres|where is) (mom|mum)\b.*/, 'mom'], [/^(check|examine) (under|behind) (.+)/, 'search $3'], [/^(look|check) (in|inside|into) (.+)/, 'peer $3'],
+const PH = [[/^(my name is|call me|change( my)? name to) (.+)/, 'name $3'], [/^(what is|whats) my name$/, 'whoami'], [/^(am|im|i m|feel) (.+)/, 'feel $2'], [/^(is|are|will|how is|wheres|where is) (mom|mum)\b.*/, 'mom'], [/^(check|examine) (under|behind) (.+)/, 'search $3'], [/^(look|check) (in|inside|into) (.+)/, 'peer $3'],
   [/^(block|blockade|bar) (.*door|entrance)$/, 'barricade door'], [/^(start|switchon|hotwire) (car|suv|jeep|engine|corolla)$/, 'drive'], [/^(lol|lmao|haha.*|hehe|omg|bruh)$/, 'lol'], [/^(flap|take off and fly|fly away)$/, 'fly'], [/^(get|find|grab|take|eat) something( to (eat|drink))?$/, 'snack'], [/^have (drink|water|latte|coffee)$/, 'drink $1'], [/^have (.+)/, 'eat $1'], [/^(do not|dont) (understand|know|get).*|^whats (going on|happening)$|^what (is|has) (going on|happening|happened)$/, 'hint'], [/^wtf.*|^what is this( game)?$|^huh$|^what$/, 'help'],
   [/^(what am i (carrying|holding)|what do i have|whats in my (pockets|hands))$/, 'inventory'], [/^(whats|what is|what can i see)( is)?( here| around( me)?| in here)?$/, 'look'], [/^what (is|was) (that )?(noise|sound)$|^whats that (noise|sound)$/, 'listen'],
   [/^(who are you|what would you like|what (does|do) (she|he|they) (want|need)|what do you (want|need))$/, 'hello'], [/^knock knock$/, 'knock'], [/^put (.+) on$/, 'wear $1'],
@@ -795,7 +804,7 @@ const PH = [[/^(am|im|i m|feel) (.+)/, 'feel $2'], [/^(is|are|will|how is|wheres
   [/^(fire|shoot|launch) (flare|signal|gun|flaregun)( gun)?( into air)?$/, 'fire flare gun'], [/^dial (911)$/, 'call 911'], [/^phone (.+)/, 'call $1'], [/^(enter|type|input|punch|press|dial|key|use) (in )?(code )?(\d+)$/, 'code $4'],
   [/^(swipe|scan|tap|insert) (.+)/, 'swipe $2'], [/^(connect|plug in|plug) (.+)/, 'plug $2'], [/^(\d{4})$/, 'code $1'], [/^(g)$/, 'again']];
 const PREP = new Set('with using into in on to at from onto toward'.split(' '));
-const NOFIND = new Set('feel mom lol fly snack back compass answer sit wash cry die sorry please go walk run save help code call text goto make build drive whereis askabout say sing pray smell sniff scream yell shout jump dance hide sleep wait z leave exit time whoami hello hi hey yo thanks yes no hint'.split(' '));
+const NOFIND = new Set('name feel mom lol fly snack back compass answer sit wash cry die sorry please go walk run save help code call text goto make build drive whereis askabout say sing pray smell sniff scream yell shout jump dance hide sleep wait z leave exit time whoami hello hi hey yo thanks yes no hint'.split(' '));
 const LISTS = new Set('put place insert stuff take get grab steal pickup drop discard examine x inspect check read eat drink wear remove'.split(' '));
 const ALWAYS = new Set('wait z jump dance scream yell shout hide sleep'.split(' '));
 const ATTACKS = new Set('attack kill hit fight stab swing punch kick stomp shoot'.split(' '));
@@ -1210,11 +1219,12 @@ def('goto', (a, b, P) => {
 });
 def('leave exit', () => leave());
 def('time', () => say(vis('phone') && lit() ? `Your phone says ${phoneTime()}.` : 'No clock in reach. Judging by the vibes, it is apocalypse o\'clock.', 'phone'), 1);
-def('whoami', () => say(GL['me self myself yourself']), 1);
+def('whoami', () => say(find('me').scn), 1);
+def('name', (a, b, P) => { setName(P.n1); say(S.name ? `All right. You are ${fullName()}.` : 'MY NAME IS, and then your name.'); }, 1);
 def('say', (a, b, P) => say(P.n1 ? `You say "${P.n1}" out loud. It lands about as well as you would expect.` : 'Say what?'));
 def('sing', () => say('You sing the chorus of something. Your voice cracks. Nobody claps, which is for the best.'));
 def('pray', () => say('You put in a quick word with whoever is listening. Read receipts are off.'));
-def('smell sniff', () => say(S.z[S.room] > 0 ? 'Something sweet and very wrong. That would be the company.' : 'Smoke, far off, and your own hoodie energy.'));
+def('smell sniff', () => say(S.z[S.room] > 0 ? 'Something sweet and very wrong. That would be the company.' : 'Smoke, far off.'));
 def('hug kiss cuddle', (a, b, P) => {
   if (!a) return say(cap(P.verb) + ' who?');
   if (a.zombie) return say('Absolutely not. That is how this whole thing spreads.');
@@ -1233,15 +1243,15 @@ def('whereis', (a, b, P) => {
 });
 // ASK <person> ABOUT <topic>: a few short answers each, otherwise the usual talk line.
 const TOPICS = {
-  mrs: [[/key|station|ranger/, () => S.f.pillsGiven ? '"The brass one, mija. KESTREL STN. It opens the Ranger Station up the mountain."' : '"Hector\'s key? My pills first, mija. Then we talk."'],
+  mrs: [[/key|station|ranger/, () => S.f.pillsGiven ? '"The brass one, mi amor. KESTREL STN. It opens the Ranger Station up the mountain."' : '"Hector\'s key? My pills first, mi amor. Then we talk."'],
     [/pill|medicine|heart/, () => S.f.pillsGiven ? '"I took one already. You are a good child."' : '"At the pharmacy, west of the square. A paper bag with my name on it."'],
-    [/hector|husband/, () => '"Thirty years a ranger on Mount Kestrel. He would know what to do. He always did."'],
+    [/hector|husband/, () => S.f.s_log ? '"He is all right? You are sure? Ay, that man. Thank you."' : '"Thirty years a ranger. He retired in spring. Last night the phone rang, and he put his hat on and went. I have not heard from him since."'],
     [/biscuit|dog|corgi/, () => S.f.dog ? '"No cheese. He will tell you he is allowed cheese. He is lying."' : '"My Biscuit. He is round and he is brave, mostly round."'],
     [/zombie|monster|dead|things|outside/, () => '"I saw the mailman. I closed the curtain. I am not opening it."']],
   maya: [[/food|hungry|eat/, () => S.f.maya ? '"I am good now. Truly. Thank you."' : '"Anything. Chips, pad thai, a single crouton. Please."'],
-    [/zombie|monster|dead/, () => '"The big slow ones cut through the atrium at night. I sleep in the cold room."'],
+    [/zombie|monster|dead/, () => '"They come through the atrium in groups. When I hear them I get in the cold room."'],
     [/power|bank|charger|battery|phone/, () => S.f.maya ? '"You have my best one. Treat it well."' : '"I might have something for your phone. I also might be too hungry to remember where."'],
-    [/pier|boat|evac|escape/, () => '"Pier 9, down by the river. Show them your pass. That is what my mom texted."']],
+    [/pier|boat|evac|escape/, () => '"Pier 9, down by the river. Show them your pass. That is what the alert said."']],
   reyes: [[/delgado|partner|badge/, () => S.f.reyesDone ? '"He was the best of us."' : '"St. Brigid\'s, the ward. Bring me his badge if you cannot bring me him."'],
     [/zombie|monster|dead/, () => '"Do not let them get close. Hit the head, or do not hit at all."'],
     [/evidence|flare|gun|crowbar|door/, () => S.f.evid ? '"I did not see you open that."' : '"Evidence is locked and I lost the key. If you happen to force it, I will be looking the other way."']],
@@ -1366,8 +1376,8 @@ def('help ?', () => say([
   'Looking is free. Time passes',
   'only when you do something.',
   'Zombies give you one free move.',
-  'Your phone is your light and',
-  'your pass. Watch the battery.'
+  'Your phone is your only light.',
+  'Watch the battery.'
 ].join('\n')), 1);
 
 // -- hints: the threat here, then what is in the way here, then the nearest useful goal. Ask twice for the plain answer.
@@ -1404,18 +1414,18 @@ function hintFor() {
   if (here === 'helipad') return has('flaregun') ? ['air', 'Helicopters need to see you.', 'FIRE FLARE GUN.'] : ['air2', 'Helicopters need to see you.', 'You need the flare gun from the police evidence room.'];
   if (here === 'pier_gate') {
     if (S.f.gate) return ['gate2', 'The way is open.', 'Go east.'];
-    if (!S.f.alert) return ['gate0', 'You do not have a pass yet.', 'WAIT for the emergency alert on your phone.'];
+    if (!S.f.alert) return ['gate0', 'You need a boarding pass, and it has not arrived yet.', 'WAIT for the emergency alert on your phone.'];
     if (phone && S.f.phone_on && S.bat > 0) return ['gate', 'He wants to see a pass, and you have one.', 'SHOW PHONE TO GUARD.'];
     return ['gate1', 'A black screen is not a pass. But listen: something here is still running.', !phone ? 'Bring your phone.' : S.bat > 0 ? 'TURN ON PHONE, then SHOW PHONE TO GUARD.' : vis('charger') ? 'PLUG PHONE INTO CHARGER: the guard\'s generator has an outlet.' : bank ? `USE ${wordFor(bank).toUpperCase()}.` : 'Bring your charger here and plug your phone into the guard\'s generator.'];
   }
   if (phone && S.bat <= 0) return ['flat', 'Your phone is dead, but it can be fed.', S.f.power ? 'PLUG PHONE INTO CHARGER in a room with an outlet, WAIT, then TURN ON PHONE.' : 'Take your charger to the Pier 9 gate and plug your phone into the guard\'s generator.'];
   if (S.moves < 15 && !S.f.s_note) return ['note', 'Mom would not leave without telling you something.', 'READ the note on the fridge in the kitchen.'];
-  if (!phone && rooms[S.at.phone]) return ['phone', 'Gen Z without a phone? It lights dark places and holds your pass.', `Take your phone. It is ${INROOM[S.at.phone]}.`];
+  if (!phone && rooms[S.at.phone]) return ['phone', 'Gen Z without a phone? It is your only light, and the alerts come to it.', `Take your phone. It is ${INROOM[S.at.phone]}.`];
   if (S.f.alert && !S.f.pass && phone && S.f.phone_on) return ['alert', 'Your phone has something urgent to say.', 'CHECK PHONE and read the emergency alert.'];
   if (here === 'pier') return ['board', 'Your ride is waiting.', 'BOARD BOAT.'];
   if (here === 'porch' && !S.f.pillsGiven) return has('pills') ? ['pills2', 'You have what she needs.', 'GIVE PILLS TO MRS ALVAREZ.'] : ['pills1', 'Someone behind that door needs help. KNOCK.', 'Her heart pills are at the pharmacy, west of the square. Bring them to her.'];
   if (here === 'foodcourt' && !S.f.maya) return ['maya', 'She looks hungry.', food ? `GIVE ${wordFor(food).toUpperCase()} TO MAYA.` : 'Bring her something to eat. The Quik-Stop has snacks.'];
-  if (here === 'lookout' && !S.f.samDone) return ['sam', 'That ankle needs more than sympathy.', heal ? `GIVE ${wordFor(heal).toUpperCase()} TO SAM.` : 'Bandages from the pharmacy would do it.'];
+  if (here === 'lookout' && !S.f.samDone) return ['sam', 'That ankle needs more than sympathy.', heal ? `GIVE ${wordFor(heal).toUpperCase()} TO HIKER.` : 'Bandages from the pharmacy would do it.'];
   if (here === 'staff' && !S.f.s_mom) return ['locker', 'One of these lockers is family.', 'OPEN LOCKER, then READ MOM NOTE.'];
   // the nearest useful goal
   if (!wp) return ['weapon', 'You will want something to hit things with.', 'Look in the garage, east of the kitchen. The hardware and sports stores work too.'];
@@ -1446,7 +1456,8 @@ def('hint', () => {
 
 function describeStart() {
   say('ZGEN: When Gen Z meets the Zombie Apocalypse', 'room');
-  say('An Interactive Survival Fiction\nCopyright (c) 2026 Gammolore. All rights reserved.\nZGEN is a work of fiction. Any resemblance to your snapchat is purely coincidental.\nRelease 1 / Serial number 261109\n\n(Type HELP if you are new to this.)\n', 'dim');
+  say('An Interactive Survival Fiction\nCopyright (c) 2026 Gammolore\nAny resemblance to your snapchat is purely coincidental.\nRelease 2 / Serial number 261226\n\n(Type HELP if you are new to this.)\n', 'dim');
+  say(`${S.name ? `You are ${fullName()}. ` : ''}You wake up in an empty house. Your mom, a nurse at St. Brigid's, was called in to work before dawn, and your phone has been buzzing ever since. Something is wrong in Millbrook. Find out what, find out where she is, and get somewhere safe.\n`);
   describe(true);
 }
 function status() { const r = rooms[S.room]; return { room: r.dark && !lit() ? 'Darkness' : r.name, score: S.score, moves: S.moves, max: MAX }; }
@@ -1456,4 +1467,4 @@ function saveInfo(key) { // what is in a saved game, without loading it: { room,
 }
 function sfxList() { return sounds.slice(); } // sounds to play for the last output, in order
 function chunks() { return out.map((t, i) => [t, tags[i]]); } // the last output, with a style label for each piece
-if (typeof module !== 'undefined') module.exports = { start, run, status, context, mapData, chunks, sfxList, saveInfo, get S() { return S; } };
+if (typeof module !== 'undefined') module.exports = { start, run, setName, status, context, mapData, chunks, sfxList, saveInfo, get S() { return S; } };

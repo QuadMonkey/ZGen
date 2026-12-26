@@ -17,10 +17,10 @@
 ## The story
 
 It is 6:40 on a Friday morning. You are a Gen Z kid in a small town called Millbrook, running on four hours of
-sleep and 14% battery. Your mom has already left for the hospital. Your phone is about to scream.
+sleep and 14% battery. Your mom, a nurse, was called in to the hospital before dawn. Your phone is about to scream.
 
 Something is going around, and it is not the flu. The government has opened three evacuation sites. You have to
-survive the morning, find your way across a town that is falling apart, and get out through one of them:
+survive the morning, find out what happened to your mom, and get out of town through one of them:
 
 1. **A ferry from Pier 9** to Haven Island, a secure island settlement built in preparation.
 2. **Bunker Halcyon**, a huge underground shelter in the Mount Kestrel mountains, stocked for years.
@@ -32,13 +32,15 @@ in Blender (`tools/room.py`); the screen itself has scanlines, glass glare, a fa
 
 ## Play
 
-There is nothing to install and no build step. Open `index.html` in a web browser (or use the VS Code
-**Live Server** extension).
+**[Play it in your browser](https://quadmonkey.github.io/ZGen/)**, on a computer, phone or tablet. There is nothing to
+install. To run your own copy, download this repository and open `index.html`.
 
-- Click, or press any key, to **power on** the monitor. This also takes the game full screen (press `Esc` to leave).
+- The title floats over the room. Click, or press any key: it fades, the view zooms in to the monitor, and the computer switches **on**. This also takes the game full screen (press `Esc` to leave).
+- A new game asks for **your name**. Press Enter to skip it. Type `my name is <name>` to change it later. The game never
+  assumes anything else about you.
 - Any key or click while text is typing skips ahead to the end of it.
 - The up and down arrow keys recall earlier commands.
-- The monitor's **POWER** button switches the screen off and glides back out to the room. Your game is autosaved.
+- The monitor's **POWER** button switches the computer off and glides back out to the room and the title. Your game is autosaved.
 - Add `?skip` to the address (`index.html?skip`) to skip the boot sequence.
 
 ### On a phone or tablet
@@ -50,7 +52,7 @@ The CRT picture fills the screen and you play by tapping. You never have to type
 - **The exit buttons** along the bottom show only the ways that really exist, with the place name once you have been there.
 - **Bag** is what you are carrying. **Look** describes the room and lists everything in it, so nothing depends on
   spotting a word.
-- **More** has Wait, Hint, Undo, Map, Score, Save, Load, Text size, Clear text, Color, Sound, Restart and Full screen.
+- **Menu** has Help, Wait, Hint, Undo, Map, Score, Save, Load, Text size, Clear text, Color, Sound, Restart and Full screen.
 - A red **Attack** button appears when there is something to attack.
 - **Type** opens the keyboard if you would rather write. The keypad at the bunker is on screen.
 - On the **Map**, tap a place you have visited to walk there.
@@ -120,10 +122,10 @@ the site's data (or using a private window) removes them.
 
 ## How survival works
 
-**Your phone is everything.** It is your flashlight, your clock, and the boarding pass for the ferry.
+**Your phone is everything.** It is your only light, your clock, and (later) your boarding pass for the ferry.
 
 - The battery drains by 1% every 2 moves while the phone is on. `turn off phone` stops the drain, but then you
-  have no light and cannot show your pass. The game warns you at 10% and 5%.
+  have no light and cannot show the ferry pass. The game warns you at 10% and 5%.
 - It charges by 10% a move while it is plugged in: the charger must be in an outlet with the phone lying
   next to it. Picking up the phone or the charger stops it.
 - **The power goes out at move 45.** After that wall outlets are dead. Portable power banks and a solar charger
@@ -155,7 +157,7 @@ to take one. The spoilers are folded away. Open one only when you want it.
 <details>
 <summary><strong>Spoilers: Pier 9 and the ferry to Haven Island</strong></summary>
 
-1. Your phone receives the **evacuation pass** a few moves into the game. Keep the phone charged, and keep it on.
+1. Your phone receives a **boarding pass** with the emergency alert, a few moves into the game. Keep the phone charged, and keep it on.
 2. Head south from Maple Street to the town square, then southeast to the river. Pier 9 is east along Harbor Road.
 3. Harbor Road fills with a **horde** around move 30, and you cannot get through it. Draw it off with noise: take
    the Bluetooth speaker from Zap! Electronics (in the mall, southwest of the square), `turn on speaker`, then
@@ -164,7 +166,7 @@ to take one. The spoilers are folded away. Open one only when you want it.
 5. Go east to the pier and `board boat`.
 
 Bonus: go to the hospital's staff room and open your mom's locker before you leave town. If you find her note,
-you will find her on the boat.
+you will find her on the island. The other two endings remember her as well.
 </details>
 
 <details>

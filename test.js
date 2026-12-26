@@ -258,13 +258,13 @@ console.log('throw-from-backpack ok');
   at(null, 'take hoodie, wear it then go east', 'Upstairs Hall'); assert.strictEqual(g.S.at.hoodie, 'worn');
   at(null, 'take backpack and take hoodie and put them in backpack', 'Done'); assert.strictEqual(g.S.at.hoodie, 'in:backpack');
   at(room('pharmacy', s => { s.z.pharmacy = 1; s.at.bat = 'inv'; }), 'hit zombie with bat', 'goes down'); at(room('pharmacy', s => { s.z.pharmacy = 1; s.at.bat = 'inv'; }), 'kill it', 'goes down');
-  at(room('porch'), 'talk to her', 'Mija');
+  at(room('porch'), 'talk to her', 'heart pills');
   at(room('hospital', s => { s.z.hospital = 0; s.z.ward = 0; }), 'w, n', "can't go"); assert.strictEqual(g.S.room, 'ward', 'a failed step ends the chain');
   at(room('square'), 's, take gurney', 'shamble'); assert(!g.chunks().some(c => c[0].includes("can't take")), 'zombies interrupt a chain');
   at(s => { s.at.phone = 'bedroom'; }, 'unplug charger', 'Charging stops');
   for (const [c, e] of [['call mom', 'voicemail'], ['text dani', 'Dani'], ['call 911', 'circuits'], ['dial 911', 'circuits'], ['phone kai', 'Nobody'], ['phone', 'Lock screen'], ['read messages', 'MESSAGES'], ['turn on light', 'light'], ['use flashlight', 'light'], ['x me', 'Gen Z'], ['yes', 'Nobody asked'], ['hello', 'empty room'], ['thanks', 'welcome'], ['exits', 'east'], ['where am i', 'Your Bedroom'], ['get dressed', 'put on'], ['get out of bed', 'up'], ['look out window', 'Maple Street'], ['run', 'Go where'], ['frobnicate the phone', 'I do know the phone']]) at(null, c, e);
   at(s => { s.f.phone_on = 0; }, 'call mom', 'off'); at(s => { s.bat = 0; }, 'call mom', 'dead'); at(s => { s.at.phone = 'garage'; }, 'call mom', 'not here'); at(s => { s.f.power = 0; }, 'call mom', 'No service');
-  at(room('porch'), 'knock', 'Mija'); at(room('porch'), 'open door', 'chained'); at(room('porch'), 'ask alvarez for key', 'pills first');
+  at(room('porch'), 'knock', 'heart pills'); at(room('porch'), 'open door', 'chained'); at(room('porch'), 'ask alvarez for key', 'pills first');
   at(room('porch', s => { s.at.pills = 'inv'; }), 'show alvarez pills', 'mail slot');
   at(room('pier_gate', s => { s.f.alert = 1; }), 'show pass', 'unlatches'); at(room('pier_gate', s => { s.f.alert = 1; }), 'show pass to guard', 'unlatches'); at(room('pier_gate', s => { s.f.alert = 1; }), 'show guard phone', 'unlatches');
   at(room('kitchen', s => { s.at.pipe = s.at.ducttape = 'inv'; }), 'make spear', 'absolutely a spear'); at(room('kitchen', s => { s.at.pipe = s.at.ducttape = 'inv'; }), 'use knife on pipe', 'absolutely a spear');
@@ -452,12 +452,12 @@ assert.strictEqual(g.S.score, 125, 'tap run score ' + g.S.score);
   }
   says('quik', 'out', 'Maple Street'); says('garage', 'out', 'Front Yard'); says('front_yard', 'in', 'Living Room'); says('garage', 'exits', 'southwest'); assert(!/(: |, )out\b/.test(g.run('exits')));
   // phrases
-  for (const [c, e] of [['what do i do', 'HINT again'], ['what now', 'HINT again'], ['how do i play', 'text adventure'], ['i want to leave', 'Upstairs Hall'], ['can i go east', 'Upstairs Hall'], ['let me take the backpack', 'Taken'], ['leave', 'Upstairs Hall'], ['exit', 'Upstairs Hall'], ['get out', 'Upstairs Hall'], ['what time is it', '6:40'], ['who am i', 'Gen Z'], ['scream for help', 'scream'], ['say hello', 'empty room'], ['smell', 'hoodie'], ['pray', 'listening'], ['sing', 'chorus'], ['where is phone', 'on you'], ['look for my hoodie', 'right here'], ['hug hoodie', 'love you back'], ['jump up and down', 'jump'], ['i want pizza', 'see any pizza'], ['want', 'don\'t know the word']]) says('bedroom', c, e);
+  for (const [c, e] of [['what do i do', 'HINT again'], ['what now', 'HINT again'], ['how do i play', 'text adventure'], ['i want to leave', 'Upstairs Hall'], ['can i go east', 'Upstairs Hall'], ['let me take the backpack', 'Taken'], ['leave', 'Upstairs Hall'], ['exit', 'Upstairs Hall'], ['get out', 'Upstairs Hall'], ['what time is it', '6:40'], ['who am i', 'Gen Z'], ['scream for help', 'scream'], ['say hello', 'empty room'], ['smell', 'Smoke'], ['pray', 'listening'], ['sing', 'chorus'], ['where is phone', 'on you'], ['look for my hoodie', 'right here'], ['hug hoodie', 'love you back'], ['jump up and down', 'jump'], ['i want pizza', 'see any pizza'], ['want', 'don\'t know the word']]) says('bedroom', c, e);
   says('square', 'leave', 'Which way'); says('square', 'what time is it', 'apocalypse', s => { s.f.phone_on = 0; });
   const z = s => { s.z.pharmacy = 1; s.at.bat = 'inv'; };
   for (const c of ['kick zombie', 'shoot zombie', 'attack', 'attack with bat', 'kick', 'i want to hit the zombie']) says('pharmacy', c, 'goes down', z);
   says('pier', 'board', 'HAVEN ISLAND'); says('porch', 'hug mrs alvarez', 'mood');
-  says('porch', 'say hello to mrs alvarez', 'Mija'); says('porch', 'kiss zombie', 'no zombies');
+  says('porch', 'say hello to mrs alvarez', 'heart pills'); says('porch', 'kiss zombie', 'no zombies');
   for (const bad of ['i want to', 'i want a sandwich', 'do you want to dance', 'give me want', 'take want', 'examine the want']) { g.start(); assert(!/can't see any want/.test(g.run(bad)), bad); }
   // you left it there
   g.start(); g.run('e'); says2('take hoodie', 'You saw the oversized hoodie in your bedroom'); assert(!g.run('take crowbar').includes('saw that'), 'only things you have seen');
@@ -506,7 +506,7 @@ assert.strictEqual(g.S.score, 125, 'tap run score ' + g.S.score);
 // -- round 3: last phrases and help
 {
   const says = (cmd, expect, room, setup) => { g.start(); g.S.at.phone = 'inv'; g.S.room = room || 'bedroom'; setup && setup(g.S); const o = g.run(cmd); assert(o.includes(expect), `"${cmd}" should say "${expect}", said:\n${o}`); };
-  says('look in mirror', 'You look rough', 'bathroom'); says('look at mirror', 'You look rough', 'bathroom'); says('check under the bed', 'Genuinely nothing'); says('look into the river', 'Slow and brown', 'riverside'); says('look in the fridge', 'energy drink', 'kitchen', s => { s.f.o_fridge = 1; });
+  says('look in mirror', 'Dark circles', 'bathroom'); says('look at mirror', 'Dark circles', 'bathroom'); says('check under the bed', 'Genuinely nothing'); says('look into the river', 'Slow and brown', 'riverside'); says('look in the fridge', 'energy drink', 'kitchen', s => { s.f.o_fridge = 1; });
   says('block the door', 'shove the couch', 'living'); says('start car', 'walking', 'garage'); says('fly', 'helicopter'); says('lol', 'having fun'); says('i am scared', 'Breathe'); says('im hungry', 'Nothing to eat'); says('i am a legend', 'Noted');
   says('is mom ok', 'St. Brigid'); says('where is mom', 'St. Brigid'); says('is this real', 'Hard to say'); says('climb fence', 'Barbed wire', 'afgate'); says('climb stairs', 'Upstairs Hall', 'living');
   g.start(); const help = g.run('help'); for (const w of ['UNDO', 'MAP', 'GO TO', 'HINT']) assert(help.includes(w), w);
@@ -566,4 +566,27 @@ assert.strictEqual(g.S.score, 125, 'tap run score ' + g.S.score);
     assert(['square', 'pier_gate', 'helipad', 'bunker_door'].every(r => seen.has(r)), 'trapped in ' + from);
   }
   console.log('no dead ends:', tries, 'drops and throws over', landed.size, 'landing rooms');
+}
+
+// -- the name, and text that has to agree with the state of the world
+{
+  const name = n => { g.start(); g.setName(n); return g.S.name; };
+  assert.deepStrictEqual(['alex', '  JO  ', "my name is o'neil", 'Zoë', '<b>x</b>', '', '!!!', 'mary-jane'].map(name), ['Alex', 'JO', "O'neil", 'Zoë', 'Bxb', '', '', 'Mary-Jane']);
+  assert(name('a'.repeat(40)).length <= 16, 'long names are cut');
+  const end = (room, cmd, n, f = {}, at = {}) => { g.start(); g.setName(n); g.S.room = room; g.S.z = {}; g.S.at.phone = 'inv'; g.S.at.flaregun = 'inv'; Object.assign(g.S.f, f); Object.assign(g.S.at, at); return g.run(cmd); };
+  assert(g.start().includes('You wake up') && !g.start().includes('undefined'), 'the opening says what is going on');
+  g.setName('alex'); assert(g.start().includes('You are Alex Torres.'), 'the opening uses the name');
+  g.run('restart'); assert(g.run('y').includes('Alex Torres'), 'RESTART keeps the name');
+  assert(g.run('my name is sam').includes('Sam Torres') && g.run('who am i').includes('Sam Torres') && g.S.moves === 0, 'the name can be changed for free');
+  assert(end('pier', 'board boat', 'Alex').includes('"Alex Torres."') && end('pier', 'board boat', '').includes('"Torres."'), 'ferry, with and without a name');
+  assert(end('pier', 'board boat', '', { s_mom: 1 }).includes('...Kiddo?') && !end('pier', 'board boat', '').includes('...Kiddo?'));
+  assert(end('pier', 'board boat', '').includes('14% battery') && !end('pier', 'board boat', '', { phone_on: 0 }).includes('% battery'), 'the battery in the ending is the real one');
+  assert(end('helipad', 'fire flare gun', '').includes('your shirt') && end('helipad', 'fire flare gun', '', {}, { hoodie: 'worn' }).includes('your hoodie'));
+  for (const [room, cmd] of [['helipad', 'fire flare gun'], ['bunker_door', 'n']]) for (const s_mom of [0, 1]) assert.strictEqual(/Kiddo|My mom/.test(end(room, cmd, '', { s_mom, swiped: 1, coded: 1 })), !!s_mom, room + ' ending remembers Mom');
+  assert(end('bunker_door', 'n', '', { swiped: 1, coded: 1, s_log: 1, pillsGiven: 1 }).includes('Rosa has her pills'));
+  g.start(); assert(g.run('look').includes('6:40')); g.S.moves = 60; assert(!g.run('look').includes('6:40'), 'it is not 6:40 forever');
+  for (const room of ['quik', 'foodcourt', 'arcade', 'electronics', 'kitchen']) { g.start(); g.S.room = room; g.S.z = {}; g.S.f.power = 0; assert(!/brightly lit|glows|blinks|hums/.test(g.run('look')), room + ' is dark after the blackout'); }
+  const src = require('fs').readFileSync(__dirname + '/game.js', 'utf8');
+  assert(!/\b(mija|mijo)\b/i.test(src), 'nobody assumes the player is a boy or a girl');
+  g.S.name = ''; console.log('name and story checks ok');
 }

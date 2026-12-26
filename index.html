@@ -157,11 +157,16 @@
     background: linear-gradient(#d6d0bf, #bfb8a4); box-shadow: 0 2px 0 #8f8878, 0 3px 5px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.7); }
   #power:active { transform: translateY(2px); box-shadow: 0 0 0 #8f8878, inset 0 1px 3px rgba(0,0,0,.3); }
   #led.dim { background: #4d1812; box-shadow: none; }
-  .hold { position: absolute; inset: 0; background: var(--blue); display: flex; flex-direction: column; gap: 60px; align-items: center; justify-content: center; cursor: pointer;
-    font: 40px/1.4 'PS2P', monospace; color: #fff; text-align: center; -webkit-font-smoothing: none; }
-  .hold img { width: 560px; max-width: 80%; image-rendering: pixelated; }
-  .hold span { animation: breathe 2.4s ease-in-out infinite; }
-  @keyframes breathe { 50% { opacity: .35; } }
+  .hold { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, #1b2126, #07090b 80%); cursor: pointer; } /* the switched-off tube */
+  /* the title: floats over the room until a key is pressed, and comes back after POWER */
+  #title { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(20px, 4vh, 44px); pointer-events: none;
+    background: radial-gradient(ellipse at center, rgba(8,4,20,.62), rgba(8,4,20,.3) 75%); transition: opacity .7s, visibility .7s; }
+  #title img { width: min(88vw, 130vh, 1100px); max-width: 88vw; filter: drop-shadow(0 6px 18px rgba(0,0,0,.7)); }
+  body:not(.mobile) #title img { width: min(56vw, 110vh, 1200px); }
+  #title span { padding: 12px 18px; border-radius: 4px; background: rgba(10,8,6,.85); color: #fff; font: clamp(12px, 1.3vw, 22px)/1.2 'PS2P', monospace; animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { color: #8d8a86; } }
+  body.loading #title span { visibility: hidden; }
+  body.on #title { opacity: 0; visibility: hidden; }
 
   /* ---- THE ROOM: one scene in the render's own pixels, moved by a single transform (see room() below) ---- */
   body.loading #stage { visibility: hidden; }
@@ -175,7 +180,10 @@
   body:not(.playing) #scene #scan { display: none; } /* shrunk onto the small tube the scanlines turn into moire bands */
   #scene #power { position: absolute; padding: 0; border: 0; background: none; box-shadow: none; color: transparent; font-size: 1px; }
   #scene #power:focus-visible { outline: 2px solid var(--cursor); }
-  #caption { position: absolute; left: 50%; translate: -50% 0; bottom: max(14px, env(safe-area-inset-bottom)); padding: 9px 14px; white-space: nowrap; background: rgba(10,8,6,.78); border-radius: 4px; font: 12px 'PS2P', monospace; color: #fff; text-shadow: 0 2px 6px #000, 0 0 3px #000; animation: breathe 2.4s ease-in-out infinite; }
+  /* the renders have the power lights on: these darken the monitor's light and its glow, and the keyboard's, while the computer is off */
+  .lamp { position: absolute; translate: -50% -50%; mix-blend-mode: multiply; background: radial-gradient(circle closest-side, #591a17 14%, #d1f0ed 20%, #dbf3f0 50%, #ebf8f6 75%, #fff); }
+  .lamp + .lamp { background: radial-gradient(circle closest-side, #6b201c 21%, #fff 25%); }
+  body.lit .lamp { display: none; }
   body.mobile.playing #den { pointer-events: none; }
   #skiphint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 8px 'PS2P', monospace; color: #d5e6ff; pointer-events: none; }
   #foot { width: 780px; height: 16px; margin: 0 auto; border-radius: 0 0 14px 14px; background: linear-gradient(#b8b19e, #8f8878); box-shadow: 0 14px 24px rgba(0,0,0,.7); }
@@ -225,7 +233,7 @@
   body.clear #more span { font-size: 13px; }
 
   @media (prefers-reduced-motion: reduce) {
-    #screen, #roll, #cur, .hold span, #caption, #logo.reveal, #crt.on, #crt.off { animation: none !important; }
+    #screen, #roll, #cur, #title span, #logo.reveal, #crt.on, #crt.off { animation: none !important; }
     .chip:active { transform: none; }
   }
 </style>
@@ -242,7 +250,7 @@
           <div id="pad"></div>
         </div>
       </div>
-      <div id="off" class="hold"><img src="assets/zgen-logo-8bit.png" alt="ZGen"><span id="offtext">PRESS ANY KEY</span></div>
+      <div id="off" class="hold"></div>
       <div id="skiphint" aria-hidden="true"></div>
       <div id="scan" class="fx" aria-hidden="true"></div><div id="roll" class="fx" aria-hidden="true"></div><div id="vig" class="fx" aria-hidden="true"></div><div id="glare" class="fx" aria-hidden="true"></div>
     </div></div></div>
@@ -254,10 +262,11 @@
   </div>
   <div id="foot"></div>
 </div>
+<div id="title"><img src="assets/zgen-full-logo.png" alt="ZGen" width="800" height="267" style="height:auto"><span id="offtext">PRESS ANY KEY</span></div>
 
 <dialog id="dlg" aria-labelledby="dtitle" tabindex="-1"><div id="dhead"><button type="button" class="chip" id="dback">BACK</button><h2 id="dtitle"></h2><button type="button" class="chip" id="dclose" aria-label="Close">X</button></div><div id="dbody"></div></dialog>
 
-<script src="game.js?v=7"></script>
+<script src="game.js?v=8"></script>
 <script>
   const $ = id => document.getElementById(id);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -324,8 +333,7 @@
   function applyMode() {
     document.body.classList.toggle('mobile', mobile);
     setSize();
-    const ot = $('offtext'); // gone once the monitor is on
-    if (ot) ot.textContent = mobile ? 'TAP TO PLAY' : 'PRESS ANY KEY';
+    $('offtext').textContent = mobile ? 'TAP TO PLAY' : 'PRESS ANY KEY';
     if (mobile) layout(); else { stage.style.top = ''; stage.style.height = ''; fit(); }
   }
   addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; baseH = 0; mobile = isPhone(); applyMode(); } else if (mobile) layout(); room.resize(); });
@@ -401,7 +409,19 @@
     if (!skip) { loadingBorder(1300); await sleep(2600); await wait(600); }
     newGame = { intro, introChunks };
     if (menuEntries().length > 1) { menuMode = true; $('status').style.visibility = 'hidden'; const m = menuChunks(); await typeChunks(m.chunks); announce(m.text); return; } // saved games exist: ask first (no score until one is chosen)
-    await typeIntro(); // (on a phone the keyboard waits until you ask for it)
+    await askName(); // (on a phone the keyboard waits until you ask for it)
+  }
+
+  // a new game starts by asking who is playing; until then menuMode is 'name'
+  async function askName() {
+    menuMode = 'name'; $('status').style.visibility = 'hidden';
+    const q = 'WHAT IS YOUR NAME?', tail = mobile ? '(Or skip it.)' : '(Type it and press Enter, or just press Enter to skip.)';
+    await typeChunks([['\n' + q, 'room'], [tail, 'dim'], ['\n', '']]); announce(q + '\n' + tail);
+  }
+  async function nameStep(v) {
+    setName(v); newGame = { intro: start(), introChunks: chunks() }; // the opening uses the name
+    menuMode = false; $('status').style.visibility = ''; started = true; baseMoves = 0; cmd.blur(); refresh();
+    await typeIntro(); if (!mobile) cmd.focus();
   }
 
   // phones have no room for the small print: title, one line about tapping, then the room
@@ -409,8 +429,12 @@
   async function typeIntro() {
     if (mobile) log.replaceChildren(); // the logo has had its moment on the hold screen and the boot
     anchor = log.appendChild(document.createElement('span'));
-    const list = forPhone(newGame.introChunks);
-    await typeChunks([...list, ['\n', '']]); announce(list.map(c => c[0]).join('\n')); showRoom();
+    const list = forPhone(newGame.introChunks), at = list.findLastIndex(c => c[1] === 'room'), text = l => l.map(c => c[0]).join('\n');
+    const story = [...list.slice(0, at), [mobile ? '(Tap to begin.)' : '(Press any key to begin.)', 'hint']];
+    await typeChunks([...story, ['\n', '']]); announce(text(story));
+    skip = false; while (!skip) await sleep(40); // the opening and the first room do not fit on one screen
+    skip = false; log.lastChild.previousSibling.remove(); anchor = log.appendChild(document.createElement('span')); // the prompt has done its job
+    await typeChunks([...list.slice(at), ['\n', '']]); announce(text(list.slice(at))); showRoom();
   }
   // the first screen: if the title and the first room do not fit together, the room wins
   function showRoom() { const t = [...log.querySelectorAll('.room')].pop(); if (t && anchor && scroll.scrollHeight - anchor.offsetTop > scroll.clientHeight) anchor = t; end(); }
@@ -437,8 +461,7 @@
       menuMode = false; $('status').style.visibility = ''; refresh(); started = true; baseMoves = S.moves;
       await typeChunks([...ch, ['\n', '']]); announce(out); return;
     }
-    menuMode = false; $('status').style.visibility = ''; started = true; baseMoves = 0; refresh();
-    await typeIntro();
+    await askName();
   }
 
   // commands the page answers itself: sound, color, text size, clear text
@@ -469,7 +492,8 @@
     busy = true; skip = !!instant; row.classList.add('busy'); untag();
     const l = document.createElement('span'); l.className = 'cmdline'; l.dataset.cmd = v; l.textContent = '> ' + v + '\n'; log.append(l); anchor = l;
     const t = v.trim().toLowerCase(), msg = menuMode ? null : setting(t);
-    if (menuMode) { await menuStep(v); }
+    if (menuMode === 'name') { await nameStep(v); }
+    else if (menuMode) { await menuStep(v); }
     else if (mobile && /^(help|\?)$/.test(t)) { helpSheet(); }
     else if (msg) { refresh(); await typeChunks([[msg, 'dim'], ['\n', '']]); announce(msg); }
     else {
@@ -580,7 +604,7 @@
     const part = (title, ...lines) => [el('h3', title), ...lines.map(l => el('p', l))];
     sheet('Help', [
       ...part('How to play', 'Tap an underlined word to see what you can do with it.', 'The arrows walk you around. LOOK lists everything here. BAG is what you carry.', 'MENU has Hint, Undo, Map, Save and the text settings.'),
-      ...part('Staying alive', 'Looking is free. Time only passes when you do something.', 'Zombies give you one free move. After that they bite. Leave, or Attack.', 'Your phone is your light and your boarding pass. Watch the battery.'),
+      ...part('Staying alive', 'Looking is free. Time only passes when you do something.', 'Zombies give you one free move. After that they bite. Leave, or Attack.', 'Your phone is your only light. Watch the battery.'),
       ...part('How to type', 'Tap TYPE and use short commands: TAKE PHONE, OPEN FRIDGE, SHOW PHONE TO GUARD, GO TO KITCHEN.'),
     ]);
   }
@@ -676,6 +700,7 @@
     if (!mobile) return;
     pad.replaceChildren();
     const big = (label, fn, sub, cls) => { const b = chip(label, fn, cls); if (sub) b.append(el('small', sub)); return b; };
+    if (menuMode === 'name') return pad.append(big('Type your name', () => cmd.focus(), '', 'go'), big('Skip', () => tap('')));
     if (menuMode) return pad.append(...menuEntries().map((x, i) => big(x.short, () => tap(String(i + 1)), x.label.split(' - ')[1], i ? '' : 'go')));
     const c = context();
     if (c.over) {
@@ -729,8 +754,8 @@
     else if (e.key === 'ArrowDown') { cmd.value = hi < hist.length - 1 ? hist[++hi] : ''; hi = Math.min(hi + 1, hist.length); typed.textContent = cmd.value; e.preventDefault(); }
   });
   cmd.addEventListener('input', () => { if (busy) cmd.value = ''; typed.textContent = cmd.value; anchor = null; end(); });
-  addEventListener('mousedown', () => { if (turningOff) return; wasOn = monitorOn; if (!monitorOn) return powerOn(); room.skip(); if (busy) skip = true; if (!mobile && !dlg.open) setTimeout(() => cmd.focus(), 0); });
-  addEventListener('keydown', e => { if (turningOff) return e.preventDefault(); if (!monitorOn) { if (e.key !== 'F11') powerOn(); return; } if (!e.repeat) room.skip(); if (busy) skip = true; if (!mobile && !dlg.open) cmd.focus(); });
+  addEventListener('mousedown', () => { if (turningOff) return; wasOn = monitorOn; if (!monitorOn) return powerOn(); if (room.skip()) return; if (busy) skip = true; if (!mobile && !dlg.open) setTimeout(() => cmd.focus(), 0); });
+  addEventListener('keydown', e => { if (turningOff) return e.preventDefault(); if (!monitorOn) { if (e.key !== 'F11') powerOn(); return; } if (e.repeat && !started) return; if (room.skip()) return; if (busy) skip = true; if (!mobile && !dlg.open) cmd.focus(); });
   $('power').addEventListener('click', () => { if (wasOn) powerOff(); }); // switches off and glides back out to the room
 
   // Chrome drops out of full screen when you leave the page; FULL SCREEN (under More) puts it back.
@@ -740,13 +765,13 @@
   // Pixel rects [x, y, width, height] copied from assets/room/room.json, which tools/room.py writes with the renders.
   // (Copied, not fetched: the game must work from file://.) Update these whenever the renders change.
   const ROOM = {
-    wide: { size: [2560, 1440], screen: [1083.16, 483.05, 393.68, 295.26], power: [1457.3, 819.55, 28.72, 23.2] },
-    tall: { size: [1170, 2532], screen: [244.51, 724.63, 680.99, 510.74] },
+    wide: { size: [2560, 1440], screen: [1083.16, 483.05, 393.68, 295.26], power: [1457.3, 819.55, 28.72, 23.2], lamps: [[1448, 831], [1533, 865]] },
+    tall: { size: [1170, 2532], screen: [244.51, 724.63, 680.99, 510.74], lamps: [[874.5, 1324.5], [1022.5, 1385]] },
     close: { rect: [870.02, 419.02, 819.96, 461.23] } // where close.webp sits inside wide.webp
   };
   const room = (() => {
     const home = glass.parentNode, power = $('power'), powerHome = power.parentNode, pics = {};
-    let box, scene, view, p = 0, moving = 0, err = null, last = null, failed = false;
+    let box, scene, view, p = 0, moving = 0, err = null, last = null, failed = false, landed = () => {};
     const want = () => mobile && innerHeight > innerWidth ? ['tall'] : mobile ? ['wide'] : ['wide', 'close']; // only what this device needs
     const load = name => pics[name] || (pics[name] = Object.assign(new Image(), { src: `assets/room/${name}.webp`, alt: '', className: 'pic' }));
     const ready = names => Promise.all(names.map(n => load(n).decode()));
@@ -770,10 +795,10 @@
       scene.append(load(view)); place(pics[view], [0, 0, ...d.size]);
       if (!mobile) { scene.append(load('close')); place(pics.close, ROOM.close.rect); }
       let pane = glass;
-      if (mobile) { pane = el('div', '', 'holdglass'); const hold = $('off') ? $('off').cloneNode(true) : el('div', '', 'hold'); hold.removeAttribute('id'); for (const n of hold.querySelectorAll('[id]')) n.removeAttribute('id'); pane.append(hold); }
+      if (mobile) { pane = el('div', '', 'holdglass'); pane.append(el('div', '', 'hold')); }
       else { scene.append(power); place(power, d.power); }
       scene.append(pane); pane.style.transform = `translate(${sx}px, ${sy}px) scale(${sw / 720})`;
-      const cap = el('div', mobile ? 'TAP TO PLAY' : 'PRESS ANY KEY TO PLAY'); cap.id = 'caption'; box.append(cap);
+      for (const [x, y] of d.lamps) { const i = el('div', '', 'lamp'), w = d.screen[2] / 9.84; place(i, [x, y, w, w]); scene.append(i); }
       document.body.append(box);
       document.body.classList.toggle('inroom', !mobile);
       draw();
@@ -808,32 +833,30 @@
       last = c;
       const px = moving ? v => v : Math.round; // whole pixels keep text crisp at rest, but would make the glide shiver
       scene.style.transform = `translate(${px(innerWidth / 2 - c.x * c.s)}px, ${px(innerHeight / 2 - c.y * c.s)}px) scale(${c.s})`;
-      if (mobile) { const h = scene.querySelector('.holdglass .hold'); h.style.opacity = 1; for (const n of h.children) { n.style.opacity = Math.max(0, 1 - p * 2.5); if (p) n.style.animation = 'none'; } box.style.opacity = p < 0.6 ? 1 : Math.max(0, (1 - p) / 0.4); }
-      const text = 40 * ROOM[view].screen[2] / 720 * c.s; // how big PRESS ANY KEY really is on screen
-      $('caption').hidden = p > 0 || text >= 12;
+      if (mobile) box.style.opacity = p < 0.6 ? 1 : Math.max(0, (1 - p) / 0.4);
     }
     function arrive() {
-      if (!box) return;
+      landed(); if (!box) return;
       cancelAnimationFrame(moving); moving = 0; p = 1; err = null;
       document.body.classList.add('playing');
       if (mobile) remove(); else { draw(); box.style.opacity = 1; }
     }
     return {
-      // show the room once its pictures are decoded; after 1.8s show the CSS monitor meanwhile, and fade the room in when it is ready
+      // show the room once its pictures are decoded; after 1.8s show the CSS monitor meanwhile
       async open() {
         document.body.classList.add('loading');
-        const pictures = ready(want()).then(() => { failed = false; if (!monitorOn) { build(); return true; } }, () => { failed = true; });
+        const pictures = ready(want()).then(() => { failed = false; if (!monitorOn) { build(); box.animate([{ opacity: 0 }, { opacity: 1 }], 600); } }, () => { failed = true; });
         await Promise.race([pictures, sleep(1800)]);
         document.body.classList.remove('loading');
-        if (!box && await pictures && box) box.animate([{ opacity: 0 }, { opacity: 1 }], 600);
       },
+      // resolves when the camera reaches the monitor
       enter(instant) {
         if (!box) { failed = true; document.body.classList.remove('loading'); return; } // started before the pictures arrived
-        $('caption').hidden = true;
         if (instant) return arrive();
         if (still()) { arrive(); if (box) box.animate([{ opacity: 0 }, { opacity: 1 }], 350); return; }
-        const t0 = performance.now(), step = now => { p = Math.min(1, Math.max(0, (now - t0) / 2800)); if (p === 1) return arrive(); draw(); moving = requestAnimationFrame(step); };
+        const t0 = performance.now() + 600, step = now => { p = Math.min(1, Math.max(0, (now - t0) / 2800)); if (p === 1) return arrive(); draw(); moving = requestAnimationFrame(step); }; // the title fades first
         moving = requestAnimationFrame(step);
+        return new Promise(done => { landed = done; });
       },
       // the same glide, backwards
       async leave() {
@@ -843,19 +866,19 @@
         if (!ms && box) box.animate([{ opacity: 0 }, { opacity: 1 }], 350);
         const step = now => { p = from * (1 - Math.min(1, Math.max(0, (now - t0) / ms))); draw(); moving = p ? requestAnimationFrame(step) : 0; };
         if (ms && box) { cancelAnimationFrame(moving); moving = requestAnimationFrame(step); await sleep(ms + 60); }
-        cancelAnimationFrame(moving); moving = 0; p = 0; err = null; draw();
+        cancelAnimationFrame(moving); moving = 0; p = 0; err = null; document.body.classList.remove('playing'); if (box || failed) draw(); else build(); // a phone turned mid-glide has lost its scene
       },
-      skip() { if (moving) arrive(); },
+      skip() { if (!moving) return false; arrive(); return true; },
       resize() {
         if (failed) return;
-        if (mobile && monitorOn) return box && remove(); // a phone that is playing has left the room behind
+        if (mobile && monitorOn && !(moving && view === want()[0])) return box && arrive(); // a phone that is playing has left the room behind (going full screen mid-zoom has not)
         if (box && view === want()[0] && scene.contains(glass) !== mobile) { // same pictures: keep the scene, move the camera
           if (moving && last) { err = null; const now = camera(); err = { at: performance.now(), s: last.s / now.s, x: last.x - now.x, y: last.y - now.y }; }
           return draw();
         }
         if (!box && !monitorOn) return; // still loading: open() will build it
         remove(); // a phone turned on its side, or a window crossing the phone width
-        ready(want()).then(() => { if (mobile && monitorOn) return; build(); if (monitorOn) arrive(); }).catch(() => { failed = true; remove(); });
+        ready(want()).then(() => { if (mobile && monitorOn) return; build(); if (monitorOn) arrive(); }).catch(() => { failed = true; remove(); landed(); });
       }
     };
   })();
@@ -867,27 +890,29 @@
     if (turningOff || !monitorOn) return;
     turningOff = true; wasOn = false; autosave(); if (dlg.open) dlg.close(); cmd.blur(); $('power').blur();
     try { if (jingle) jingle.stop(); } catch (e) {}
-    crt.classList.remove('on'); crt.classList.add('off'); glass.style.background = '#000'; $('led').classList.add('dim');
+    crt.classList.remove('on'); crt.classList.add('off'); glass.style.background = '#000'; $('led').classList.add('dim'); document.body.classList.remove('lit');
     if (!still()) await sleep(380);
     crt.style.visibility = 'hidden'; crt.after(offScreen);
-    if (!still()) offScreen.animate([{ filter: 'brightness(0)' }, { filter: 'brightness(0)', offset: .45 }, { filter: 'brightness(1)' }], 2400);
     await room.leave();
     while (busy) { skip = true; await sleep(30); } // text that was still typing finishes unseen
     monitorOn = menuMode = started = skip = false; busy = true; newGame = null; queued = null; baseMoves = 0; anchor = null;
     log.replaceChildren(); row.style.display = 'none'; pad.classList.remove('on'); cmd.value = typed.textContent = '';
     $('status').style.display = 'none'; $('status').style.visibility = ''; glass.style.background = '';
     crt.classList.remove('off'); skipHint.textContent = ''; offScreen.after(skipHint);
+    document.body.classList.remove('on'); // the title fades back in
     turningOff = false;
   }
 
   // Browsers only allow full screen after a click or key press, so the screen starts "off" and powering on does both.
-  function powerOn() {
+  // The title fades, the camera glides to the dark monitor, and only then does the computer switch on.
+  async function powerOn() {
     if (monitorOn || (document.body.classList.contains('loading') && !location.search.includes('skip'))) return; // nothing to press until the room (or, within 1.8s, the plain monitor) appears
     monitorOn = true;
-    loadSounds(); $('off').remove(); $('crt').style.visibility = 'visible'; $('led').classList.remove('dim');
+    document.body.classList.add('on'); loadSounds();
     skip = location.search.includes('skip'); // ?skip jumps past the boot sequence (and stays windowed)
     if (!skip) goFs();
-    room.enter(location.search.includes('skip'));
+    await room.enter(skip);
+    offScreen.remove(); crt.style.visibility = 'visible'; $('led').classList.remove('dim'); document.body.classList.add('lit');
     $('skiphint').textContent = skip ? '' : (mobile ? 'TAP TO SKIP' : 'PRESS ANY KEY TO SKIP');
     clearTimeout(bootTimer); bootTimer = setTimeout(() => { if (busy) skip = true; }, 30000); // a stalled boot must always finish
     const intro = start(); boot(intro, chunks());
