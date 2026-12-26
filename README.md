@@ -26,8 +26,9 @@ survive the morning, find your way across a town that is falling apart, and get 
 2. **Bunker Halcyon**, a huge underground shelter in the Mount Kestrel mountains, stocked for years.
 3. **Fort Marrow Airfield**, a helicopter extraction to the fleet offshore.
 
-The game runs in your browser inside a 1980s-style color monitor drawn entirely in CSS: scanlines, glass glare,
-a fake "loading" boot sequence, and a 40-column pixel font.
+The game runs in your browser on a 1980s color computer sitting on a desk in an 80s bedroom. The room is rendered
+in Blender (`tools/room.py`); the screen itself has scanlines, glass glare, a fake "loading" boot sequence and a
+40-column pixel font.
 
 ## Play
 
@@ -37,46 +38,61 @@ There is nothing to install and no build step. Open `index.html` in a web browse
 - Click, or press any key, to **power on** the monitor. This also takes the game full screen (press `Esc` to leave).
 - Any key or click while text is typing skips ahead to the end of it.
 - The up and down arrow keys recall earlier commands.
-- The monitor's **POWER** button restarts the game.
+- The monitor's **POWER** button switches the screen off and glides back out to the room. Your game is autosaved.
 - Add `?skip` to the address (`index.html?skip`) to skip the boot sequence.
 
-### On a phone
+### On a phone or tablet
 
-On a phone the cabinet disappears and the CRT picture fills the screen. You do not have to type:
+The CRT picture fills the screen and you play by tapping. You never have to type.
 
-- **Direction buttons** on the left. Only the directions that really exist from where you are are lit.
-- **Verb buttons** on the right (`TAKE`, `DROP`, `EXAM`, `READ`, `OPEN`, `USE`, `TALK`, `GIVE`, `ATTK`, `THRW`, `PUT`, `WAIT`, `INV`, `HINT`, `SCOR`).
-  Tap a verb and a strip shows the things in the room you can use it on. Tap one to do it.
-- **TYPE** opens the keyboard when you need to type something specific. While it is open the buttons tuck away so the
-  story has room. Tapping the `>` line opens it too.
-- Tap any earlier `>` command in the story to repeat it. **AA** changes the text size.
-- The game **autosaves** whenever you leave the tab. If your browser throws the tab away, type `continue` to resume.
-- The bunker keypad needs the keyboard, because you have to type the four-digit code.
+- **Tap an underlined word** in the description of the room you are in. Scenery is examined straight away; a thing or
+  a person opens a sheet of everything you can do with it.
+- **The exit buttons** along the bottom show only the ways that really exist, with the place name once you have been there.
+- **Bag** is what you are carrying. **Look** describes the room and lists everything in it, so nothing depends on
+  spotting a word.
+- **More** has Wait, Hint, Undo, Map, Score, Save, Load, Text size, Clear text, Color, Sound, Restart and Full screen.
+- A red **Attack** button appears when there is something to attack.
+- **Type** opens the keyboard if you would rather write. The keypad at the bunker is on screen.
+- On the **Map**, tap a place you have visited to walk there.
+- The game **autosaves** as you play. If your browser throws the tab away, choose **Continue** when it starts again.
+
+On a desktop the underlined words can be clicked too, `Tab` completes a word, and typing is always ready.
 
 ## How to play
 
-You type short commands and the game answers, the way text adventures always have. Try things. Nothing is
-off limits, and the game will tell you when it does not understand.
+You type short commands and the game answers, the way text adventures always have. Plain English works more often
+than you would expect: try things.
 
 ```
-> take phone
-> examine note
-> put kit in backpack
-> attack zombie with bat
-> give pills to mrs alvarez
+> take phone and charger
+> what do i do
+> ask mrs alvarez about hector
+> give her the pills
+> go to town square
 > throw speaker north
+> undo
 ```
 
 | What you want to do | Commands |
 | --- | --- |
-| Move | `n` `s` `e` `w` `ne` `nw` `se` `sw` `up` `down` `in` `out` |
-| Look around | `look`, `examine <thing>`, `read <thing>`, `search <thing>`, `listen` |
-| Handle things | `take`, `take all`, `drop`, `open`, `close`, `put <x> in <y>`, `wear`, `remove`, `eat`, `drink`, `use` |
-| Phone | `check phone`, `turn on phone`, `turn off phone`, `plug phone into charger` |
-| Fight | `attack zombie with <weapon>` (or just `attack zombie` to use whatever you are holding) |
-| People | `talk <person>`, `give <thing> to <person>`, `show <thing> to <person>` |
-| Tools | `pry <x> with <y>`, `cut <x> with <y>`, `unlock <x> with <y>`, `push <x>`, `throw <x> <direction>`, `tape <x>` |
-| Game | `inventory` (or `i`), `score`, `diagnose`, `hint`, `save`, `restore`, `restart`, `quit`, `verbose`, `brief`, `again` (or `g`) |
+| Move | `n` `s` `e` `w` `ne` `nw` `se` `sw` `up` `down` `in` `out`, `leave`, `go back` |
+| Walk somewhere you have been | `go to <place>` |
+| Look around (free) | `look`, `examine <thing>`, `read <thing>`, `search <thing>`, `look in <thing>`, `listen`, `exits`, `where am i`, `map` |
+| Handle things | `take`, `take all`, `take all except <x>`, `drop`, `open`, `close`, `put <x> in <y>`, `wear`, `remove`, `eat`, `drink`, `use <x> on <y>` |
+| Phone | `check phone`, `turn on phone`, `turn off phone`, `plug phone into charger`, `call mom`, `text dani` |
+| Fight | `attack zombie` (uses what you are holding), `attack zombie with <weapon>` |
+| People | `talk <person>`, `ask <person> about <topic>`, `give <thing> to <person>`, `show <thing> to <person>` |
+| Tools | `pry`, `cut`, `unlock`, `push`, `barricade`, `throw <x> <direction>`, `tape`, `make spear` |
+| Help | `hint` (ask twice for the plain answer), `help`, `what now`, `where is <thing>` |
+| Screen | `clear` (clear text: a plain readable font, no scanlines or flicker), `size` (text size), `color`, `sound` |
+| Game | `inventory` (or `i`), `score`, `diagnose`, `undo` (or `oops`), `save`, `restore`, `restart`, `quit`, `verbose`, `brief`, `again` (or `g`) |
+
+You can chain commands with `and`, `then`, commas or periods, and say `it`, `them`, `him` or `her`.
+
+**Looking around is free.** Time only passes when you do something: move, take, open, fight, wait and so on. Reading,
+examining, talking and asking for hints never cost a turn.
+
+**Undo** takes back your last move, up to 20 in a row, including the one that killed you.
 
 The text is color-coded: room names in yellow, things you can pick up in cyan, people speaking in green, your phone in mint, the
 world moving on in pink, danger as white on a red bar, and routine replies such as "Taken." in a quiet blue. Your own commands are
@@ -107,11 +123,12 @@ the site's data (or using a private window) removes them.
 **Your phone is everything.** It is your flashlight, your clock, and the boarding pass for the ferry.
 
 - The battery drains by 1% every 2 moves while the phone is on. `turn off phone` stops the drain, but then you
-  have no light and cannot show your pass.
-- It charges by 10% a move while it is plugged in: the charger must be in a wall outlet with the phone lying
+  have no light and cannot show your pass. The game warns you at 10% and 5%.
+- It charges by 10% a move while it is plugged in: the charger must be in an outlet with the phone lying
   next to it. Picking up the phone or the charger stops it.
-- **The power goes out at move 45.** After that the only ways to charge are portable power banks and a solar
-  charger. Find them.
+- **The power goes out at move 45.** After that wall outlets are dead. Portable power banks and a solar charger
+  still work, and the **guard's generator at the Pier 9 gate** has a spare outlet that never goes out, so a flat
+  phone can always be brought back.
 - Dark places (the stockroom, the evidence room, the mine tunnel) need your phone on. In the dark you are
   likely to be bitten by something.
 
@@ -127,7 +144,8 @@ you can build yourself.
 
 **Talk to people.** There are survivors in Millbrook. Some of them need help, and some of them can help you.
 
-**Stuck?** Type `hint`. The hints change as the game goes on.
+**Stuck?** Type `hint`. Hints follow where you are and what you have done. The first ask is a nudge; ask again for
+the plain answer.
 
 ## How to win
 
@@ -199,7 +217,9 @@ helping people along the way and doing a few things before the power goes out.
   to force the phone layout on a desktop browser.
 - When you change `game.js` in a way `index.html` depends on, bump the `?v=` number on the `game.js` script tag in
   `index.html`. Browsers cache files for a few minutes, and the number makes sure a new page never runs an old engine.
-- `test.js`: run `node test.js` to replay all three endings, the side quests, and a perfect 125-point run.
+- `tools/room.py`: the Blender script that builds and renders the bedroom into `assets/room/`.
+- `test.js`: run `node test.js`. It replays all three endings (typed, and using only what the tap buttons offer), the
+  side quests and a perfect 125-point run, and fuzzes the engine with 20,000 commands.
 
 ## Licence
 

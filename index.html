@@ -33,6 +33,8 @@
   #glass { position: relative; width: 720px; height: 540px; border-radius: 34px / 30px; overflow: hidden; background: var(--border); }
   #crt { position: absolute; inset: 0; padding: 50px 40px; box-sizing: border-box; transform-origin: 50% 50%; }
   #crt.on { animation: poweron .7s ease-out; }
+  #crt.off { animation: poweroff .38s ease-in forwards; }
+  @keyframes poweroff { 0% { transform: scale(1, 1); filter: brightness(1); } 60% { transform: scale(1, .006); filter: brightness(5); } 100% { transform: scale(0, .004); filter: brightness(6); } }
   @keyframes poweron { 0% { transform: scale(1, .004); filter: brightness(6); } 55% { transform: scale(1, .004); filter: brightness(6); } 75% { transform: scale(1, 1); filter: brightness(2.2); } 100% { transform: scale(1, 1); filter: brightness(1); } }
 
   /* CRT glass effects, layered over the screen */
@@ -50,9 +52,11 @@
   @keyframes flick { 0% { opacity: 1; } 50% { opacity: .965; } }
   #status { display: none; background: #fff; color: var(--blue); padding: 0 0; text-shadow: none; justify-content: space-between; flex: none; line-height: 20px; }
   #status span { white-space: pre; }
+  .hp { color: #a00000; text-shadow: none; }
+  body.mobile #status { position: relative; z-index: 2; } /* above the scanlines, so it stays crisp */
   #status #room { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }  /* a long room name shortens with "..." instead of hiding the score */
   #status #stats { flex: none; padding-left: 1ch; }
-  #scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+  #scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
   #scroll::-webkit-scrollbar { display: none; }
   #log, #row { white-space: pre-wrap; overflow-wrap: anywhere; }
   #logo { display: block; width: 600px; max-width: 100%; margin: 10px auto 14px; image-rendering: pixelated; }
@@ -77,37 +81,103 @@
   body.mono .cmdline, body.mono .room, body.mono .item, body.mono .speech, body.mono .event, body.mono .phone, body.mono .hint, body.mono .win, body.mono .dim { color: inherit; }
   body.mono .danger { background: none; color: inherit; }
 
-  /* ---- tap buttons (phones only) ---- */
-  #pad { display: none; flex: none; padding-top: 6px; text-shadow: none; }
-  #strip { display: none; gap: 5px; overflow-x: auto; scrollbar-width: none; padding-bottom: 6px; }
-  #strip.on { display: flex; }
-  #pad.menu #keys { display: none; }
-  #strip::-webkit-scrollbar { display: none; }
-  #keys { display: flex; gap: 8px; }
-  #dpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 38%; }
-  #verbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; flex: 1; }
-  .chip { font: 10px/1 'PS2P', monospace; height: 38px; min-width: 44px; padding: 0 2px; color: #fff; background: #08366c; border: 1px solid #6fa8ff; border-radius: 5px;
-    box-shadow: 0 2px 0 #021d3d; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; white-space: nowrap; }
-  #strip .chip { flex: none; padding: 0 12px; }
-  .chip:active { transform: translateY(2px); box-shadow: none; background: #0d4a94; }
-  .chip.off { opacity: .35; }
-  .chip.hot { background: var(--cursor); color: #000; border-color: #ffd08a; }
+  /* ---- tappable words: things you can act on in the room you are standing in ---- */
+  .w { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; text-decoration-thickness: 1px; padding: 4px 0; }
+  body.mobile .w, body.clear .w { text-underline-offset: 4px; text-decoration-thickness: 2px; }
+  .w.it { color: #55ffff; }
+  .w.scn { text-decoration-color: rgba(255,255,255,.6); }
+  body.mono .w.it { color: inherit; }
+  #more { position: sticky; bottom: 0; height: 0; visibility: hidden; }
+  #more span { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; box-sizing: border-box; padding-bottom: 8px; display: flex; align-items: flex-end; justify-content: center; font-size: 8px; line-height: 1; background: linear-gradient(transparent, var(--blue) 68%); color: #fff; text-shadow: 0 0 2px #000; cursor: pointer; }
+  #scroll.below #more { visibility: visible; }
+  [hidden] { display: none !important; }
+
+  /* ---- chunky machine buttons: the phone dock and every sheet ---- */
+  .chip { font: 10px/1.3 'PS2P', monospace; min-height: 48px; min-width: 48px; padding: 6px 4px; box-sizing: border-box; color: #fff; background: #0a4487; border: 2px solid #9cc7ff; border-radius: 3px;
+    box-shadow: 0 4px 0 #011a38; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; overflow-wrap: anywhere; text-transform: uppercase; text-shadow: none; -webkit-font-smoothing: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+  .chip:active { transform: translateY(3px); box-shadow: 0 1px 0 #011a38; background: #1a66c0; }
+  .chip:focus-visible { outline: 3px solid var(--cursor); outline-offset: 1px; }
+  .chip small { font-size: 8px; color: #b8d4ff; }
+  .chip svg { width: 12px; height: 12px; flex: none; fill: currentColor; }
+  .chip.hot { background: #b30000; border-color: #ffb0a0; }
+  .chip.go { background: var(--cursor); color: #000; border-color: #ffe0b0; }
+  .chip.go small { color: #000; }
+
+  #pad { position: relative; z-index: 2; display: none; flex: none; padding: 8px 2px 4px; flex-direction: column; gap: 10px; text-shadow: none; }
+  .grid { display: grid; gap: 8px; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
+  #exits .chip { min-height: 52px; font-size: 8px; padding: 4px 2px; }
+  #exits .dir { display: flex; align-items: center; gap: 5px; color: #ffcc66; }
+  #exits .blocked { border-style: dashed; background: #06264d; color: #b8d4ff; }
+  #exits.flee .chip { border-color: #ffd23f; background: #6b3b00; }
+  #util { display: flex; gap: 8px; }
+  #util .chip { flex: 1 1 0; }
+  #util .chip.hot { flex-grow: 1.5; }
+  @media (max-width: 480px) { #util .chip { font-size: 8px; padding: 4px 0; overflow-wrap: normal; } }
+
+  dialog { box-sizing: border-box; color: #fff; background: var(--blue, #0055aa); border: 3px solid #fff; padding: 0; outline: none; overscroll-behavior: contain;
+    font: 10px/1.5 'PS2P', monospace; -webkit-font-smoothing: none; box-shadow: 0 0 0 3px #011a38, 0 -10px 40px rgba(0,0,0,.6); }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgba(0,8,24,.6); }
+  dialog::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, transparent 0 2px, rgba(0,0,0,.14) 2px 3px); }
+  dialog.sheet { margin: auto auto 0; width: 100%; max-width: 640px; max-height: 86dvh; border-width: 3px 0 0; }
+  dialog.pop { position: fixed; margin: 0; width: 300px; max-height: 80dvh; }
+  dialog.pop::backdrop { background: transparent; }
+  dialog.full { margin: auto; width: fit-content; min-width: min(340px, 100%); max-width: 100%; max-height: 100dvh; }
+  #dhead { display: flex; align-items: center; gap: 8px; padding: 8px; background: #fff; color: #0055aa; flex: none; }
+  #dtitle { flex: 1; margin: 0; font-size: 12px; font-weight: normal; line-height: 1.5; text-align: center; overflow-wrap: anywhere; text-transform: uppercase; }
+  #dhead .chip { min-height: 48px; font-size: 10px; box-shadow: none; }
+  #dbody { overflow: auto; padding: 12px 10px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
+  #dbody > * { flex: none; }
+  #dbody p { margin: 0; line-height: 1.7; white-space: pre-wrap; }
+  #dbody h3 { margin: 4px 0 -4px; font-size: 10px; font-weight: normal; color: #ffff55; }
+  #dbody .grid { padding-bottom: 4px; --cols: 2; }
+  #dbody .grid.wide { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+  #dbody .grid.keys { --cols: 3; max-width: 300px; width: 100%; margin: 0 auto; }
+  #dbody .keys .chip { font-size: 16px; min-height: 52px; }
+  #code { font-size: 24px; letter-spacing: 8px; text-align: center; padding: 10px; background: #000; color: #77ff99; border: 2px solid #9cc7ff; }
+  #dbody .map { padding: 6px; min-height: 90px; max-height: calc(100dvh - 210px); overflow: auto; background: #00366d; border: 2px solid #9cc7ff; }
+  .map svg { display: block; margin: auto; }
+  .map text { font: 7px 'PS2P', monospace; fill: #fff; text-anchor: middle; pointer-events: none; }
+  .map rect { fill: #0a4487; stroke: #9cc7ff; stroke-width: 2; }
+  .map .seen { cursor: pointer; }
+  .map .seen:hover rect, .map .seen:focus rect { fill: #1a66c0; }
+  .map .here rect { fill: var(--cursor); stroke: #fff; }
+  .map .here text { fill: #000; }
+  .map .unknown rect { fill: #00366d; stroke-dasharray: 4 4; }
+  .map line { stroke: #9cc7ff; stroke-width: 3; }
 
   /* ---- chin: model plate, brand logo, power ---- */
   #chin { height: 88px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; }
-  #plate { font: 700 13px/1.2 Arial, sans-serif; letter-spacing: 1px; color: #5d6f8c; padding: 7px 14px; border-radius: 3px; background: linear-gradient(#cfc9b8, #c3bda9); box-shadow: inset 1px 1px 3px rgba(0,0,0,.25), 0 1px 0 rgba(255,255,255,.7); }
+  #plate { font: 700 13px/1.2 Arial, sans-serif; letter-spacing: 1px; color: #3d4a63; padding: 7px 14px; border-radius: 3px; background: linear-gradient(#cfc9b8, #c3bda9); box-shadow: inset 1px 1px 3px rgba(0,0,0,.25), 0 1px 0 rgba(255,255,255,.7); }
   #brand { height: 40px; filter: drop-shadow(0 1px 0 rgba(255,255,255,.55)); opacity: .96; }
   #pwr { display: flex; align-items: center; gap: 12px; }
   #led { width: 9px; height: 9px; border-radius: 50%; background: #ff2a1a; box-shadow: 0 0 8px 2px rgba(255,40,20,.8), inset 0 0 2px #fff6; }
-  #power { font: 700 9px Arial, sans-serif; color: #6b6657; width: 52px; height: 42px; border: 0; border-radius: 4px; cursor: pointer; letter-spacing: .5px;
+  #power { font: 700 9px Arial, sans-serif; color: #46422f; width: 52px; height: 42px; border: 0; border-radius: 4px; cursor: pointer; letter-spacing: .5px;
     background: linear-gradient(#d6d0bf, #bfb8a4); box-shadow: 0 2px 0 #8f8878, 0 3px 5px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.7); }
   #power:active { transform: translateY(2px); box-shadow: 0 0 0 #8f8878, inset 0 1px 3px rgba(0,0,0,.3); }
   #led.dim { background: #4d1812; box-shadow: none; }
-  #off { position: absolute; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer;
-    font: 16px/32px 'PS2P', monospace; color: #8a8a8a; }
-  #off > div { animation: blink 1.6s steps(1) infinite; }
-  #off small { font-size: 8px; color: #5a5a5a; }
-  #skiphint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 8px 'PS2P', monospace; color: #8fb6e8; pointer-events: none; }
+  .hold { position: absolute; inset: 0; background: var(--blue); display: flex; flex-direction: column; gap: 60px; align-items: center; justify-content: center; cursor: pointer;
+    font: 40px/1.4 'PS2P', monospace; color: #fff; text-align: center; -webkit-font-smoothing: none; }
+  .hold img { width: 560px; max-width: 80%; image-rendering: pixelated; }
+  .hold span { animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { opacity: .35; } }
+
+  /* ---- THE ROOM: one scene in the render's own pixels, moved by a single transform (see room() below) ---- */
+  body.loading #stage { visibility: hidden; }
+  #den { position: fixed; inset: 0; overflow: clip; cursor: pointer; z-index: 3; }
+  body.playing #den { cursor: auto; }
+  body.inroom #stage { visibility: hidden; }
+  #scene { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  #scene img.pic { position: absolute; display: block; user-select: none; -webkit-user-drag: none; }
+  #scene #glass, #scene .holdglass { position: absolute; left: 0; top: 0; width: 720px; height: 540px; border-radius: 30px; overflow: hidden; transform-origin: 0 0; }
+  #scene #glare { opacity: .5; }
+  body:not(.playing) #scene #scan { display: none; } /* shrunk onto the small tube the scanlines turn into moire bands */
+  #scene #power { position: absolute; padding: 0; border: 0; background: none; box-shadow: none; color: transparent; font-size: 1px; }
+  #scene #power:focus-visible { outline: 2px solid var(--cursor); }
+  #caption { position: absolute; left: 50%; translate: -50% 0; bottom: max(14px, env(safe-area-inset-bottom)); padding: 9px 14px; white-space: nowrap; background: rgba(10,8,6,.78); border-radius: 4px; font: 12px 'PS2P', monospace; color: #fff; text-shadow: 0 2px 6px #000, 0 0 3px #000; animation: breathe 2.4s ease-in-out infinite; }
+  body.mobile.playing #den { pointer-events: none; }
+  #skiphint { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; font: 8px 'PS2P', monospace; color: #d5e6ff; pointer-events: none; }
   #foot { width: 780px; height: 16px; margin: 0 auto; border-radius: 0 0 14px 14px; background: linear-gradient(#b8b19e, #8f8878); box-shadow: 0 14px 24px rgba(0,0,0,.7); }
 
   /* ================= PHONE MODE: no cabinet, the CRT picture fills the screen ================= */
@@ -116,30 +186,47 @@
   body.mobile #case::before, body.mobile #chin, body.mobile #foot { display: none; }
   body.mobile #glass { position: absolute; inset: 0; width: auto; height: auto; border-radius: 0; }
   body.mobile #crt { padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
-  body.mobile #screen { width: 100%; height: 100%; font-size: var(--fs); line-height: calc(var(--fs) * 1.4); animation: none; }
+  body.mobile #screen { width: 100%; height: 100%; font-size: var(--fs); line-height: calc(var(--fs) * 1.6); animation: none; text-shadow: 0 0 2px rgba(255,255,255,.35); }
+  #screen { font-size: var(--fs); line-height: calc(var(--fs) * 1.25); }
+  body:not(.mobile) #status { line-height: inherit; }
+  body.mobile #vig { background: radial-gradient(ellipse at center, transparent 65%, rgba(0,0,0,.35) 100%); box-shadow: inset 0 0 24px 2px rgba(0,0,0,.45); }
+  body.mobile #glare { opacity: .5; }
   body.mobile #status { flex-wrap: wrap; line-height: calc(var(--fs) * 1.4); }
   body.mobile #status #room { overflow: visible; white-space: pre; }
   body.mobile #status #stats { margin-left: auto; padding-left: 0; }
   body.mobile #roll { display: none; }
-  body.mobile #row { min-height: 38px; padding-top: 4px; }
+  body.mobile #row { min-height: 24px; }
+  body.mobile.kbd #row { min-height: 48px; }
   body.mobile .cmdline { text-decoration: underline dotted; text-underline-offset: 3px; }
-  body.mobile #off { font-size: 14px; }
-  body.mobile #pad.on { display: block; }
-  #fsbtn { display: none; }
-  body.mobile.needfs #fsbtn { display: block; }
-  body.mobile.kbd #pad { display: none; } /* the keyboard is open: give the story the room */
+  body.mobile #pad.on { display: flex; }
+  body.mobile.kbd #pad { display: none !important; } /* the keyboard is open: give the story the room */
+  body.mobile #log, body.mobile #row, body.mobile #status { width: 100%; max-width: 760px; margin-inline: auto; }
+  body.mobile #status { column-gap: 1ch; }
+  body.mobile #pad { width: 100%; max-width: 760px; align-self: center; box-sizing: border-box; }
   /* real landscape only (set in layout()): the open keyboard also makes the page short and wide, and must not trigger this */
-    body.mobile.land #screen { display: grid; grid-template-columns: 1fr minmax(220px, 38%); grid-template-rows: auto 1fr; }
-    body.mobile.land.kbd #screen { grid-template-columns: 1fr; } /* pad is hidden while typing, so don't leave its column empty */
-    body.mobile.land #status { grid-column: 1 / 3; }
-    body.mobile.land #scroll { grid-column: 1; grid-row: 2; }
-    body.mobile.land #pad { grid-column: 2; grid-row: 2; overflow-y: auto; padding: 0 0 0 8px; }
-    body.mobile.land #keys { flex-direction: column; }
-    body.mobile.land #dpad { width: 100%; }
-    body.mobile.land .chip { height: 32px; }
+  body.mobile.land #screen { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 42%, 360px); grid-template-rows: auto minmax(0, 1fr); }
+  body.mobile.land.kbd #screen { grid-template-columns: minmax(0, 1fr); } /* pad is hidden while typing, so don't leave its column empty */
+  body.mobile.land #status { grid-column: 1 / -1; max-width: none; width: 100%; }
+  body.mobile.land #scroll { grid-column: 1; grid-row: 2; }
+  body.mobile.land #pad { grid-column: 2; grid-row: 2; align-self: stretch; justify-content: flex-end; overflow-y: auto; padding: 4px 4px 4px 10px; }
+
+  /* ---- CLEAR TEXT: a plain readable font and no tube effects ---- */
+  body.clear { --blue: #002a55; --border: #002a55; }
+  body.clear #screen, body.clear dialog, body.clear .chip, body.clear .map text { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; text-shadow: none; -webkit-font-smoothing: auto; animation: none; }
+  body.clear #screen { font-size: calc(var(--fs) * 1.3); line-height: 1.6; }
+  body.clear dialog { font-size: 16px; }
+  body.clear .chip { font-size: 15px; font-weight: 600; text-transform: none; }
+  body.clear #exits .chip, body.clear .chip small { font-size: 13px; }
+  body.clear #util .chip { font-size: 14px; }
+  body.clear #dtitle, body.clear #dbody h3 { font-size: 18px; }
+  body.clear .map text { font-size: 10px; }
+  body.clear #scan, body.clear #roll, body.clear #vig, body.clear #glare, body.clear dialog::after { display: none; }
+  body.clear #cur { animation: none; box-shadow: none; }
+  body.clear #more span { font-size: 13px; }
 
   @media (prefers-reduced-motion: reduce) {
-    #screen, #roll, #cur, #off > div, #logo.reveal, #crt.on { animation: none !important; }
+    #screen, #roll, #cur, .hold span, #caption, #logo.reveal, #crt.on, #crt.off { animation: none !important; }
+    .chip:active { transform: none; }
   }
 </style>
 </head>
@@ -151,11 +238,11 @@
       <div id="crt" style="visibility:hidden">
         <div id="screen">
           <div id="status" aria-hidden="true"><span id="room"></span><span id="stats"></span></div>
-          <div id="scroll"><div id="log" aria-hidden="true"></div><div id="row"><span aria-hidden="true">&gt; <span id="typed"></span><span id="cur"></span></span><input id="cmd" aria-label="Type a command and press Enter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60"></div></div>
-          <div id="pad"><div id="strip"></div><div id="keys"><div id="dpad"></div><div id="verbs"></div></div></div>
+          <div id="scroll"><div id="log" aria-hidden="true"></div><div id="row"><span aria-hidden="true">&gt; <span id="typed"></span><span id="cur"></span></span><input id="cmd" aria-label="Type a command and press Enter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="60"></div><div id="more" aria-hidden="true"><span>&#9660; KEEP READING &#9660;</span></div></div>
+          <div id="pad"></div>
         </div>
       </div>
-      <div id="off"><div id="offtext">CLICK OR PRESS ANY KEY<br>TO POWER ON<br><small id="fsnote">(GOES FULL SCREEN)</small></div></div>
+      <div id="off" class="hold"><img src="assets/zgen-logo-8bit.png" alt="ZGen"><span id="offtext">PRESS ANY KEY</span></div>
       <div id="skiphint" aria-hidden="true"></div>
       <div id="scan" class="fx" aria-hidden="true"></div><div id="roll" class="fx" aria-hidden="true"></div><div id="vig" class="fx" aria-hidden="true"></div><div id="glare" class="fx" aria-hidden="true"></div>
     </div></div></div>
@@ -168,45 +255,54 @@
   <div id="foot"></div>
 </div>
 
-<script src="game.js?v=6"></script>
+<dialog id="dlg" aria-labelledby="dtitle" tabindex="-1"><div id="dhead"><button type="button" class="chip" id="dback">BACK</button><h2 id="dtitle"></h2><button type="button" class="chip" id="dclose" aria-label="Close">X</button></div><div id="dbody"></div></dialog>
+
+<script src="game.js?v=7"></script>
 <script>
   const $ = id => document.getElementById(id);
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const frame = () => new Promise(r => requestAnimationFrame(r));
-  const log = $('log'), row = $('row'), cmd = $('cmd'), scroll = $('scroll'), typed = $('typed'), glass = $('glass'), stage = $('stage'), sr = $('sr'), pad = $('pad'), strip = $('strip');
+  const log = $('log'), row = $('row'), cmd = $('cmd'), scroll = $('scroll'), typed = $('typed'), glass = $('glass'), stage = $('stage'), sr = $('sr'), pad = $('pad'), dlg = $('dlg'), dbody = $('dbody');
   function showError(msg) { // a phone has no developer console, so show problems on screen
     try { const m = document.createElement('div'); m.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99;background:#5a0a0a;color:#fff;font:12px/1.4 monospace;padding:8px;white-space:pre-wrap';
       m.textContent = 'ZGEN hit a problem: ' + msg + '\n(Try reloading the page. If it keeps happening, tell the developer this message.)'; document.body.append(m); } catch (e) {}
   }
   addEventListener('error', e => showError(e.message));
   addEventListener('unhandledrejection', e => showError((e.reason && e.reason.message) || e.reason));
-  const hist = []; let hi = 0, skip = false, busy = true, powered = false, wasOn = false, menuMode = false, started = false, newGame = null, baseMoves = 0;
+  const hist = []; let hi = 0, skip = false, busy = true, monitorOn = false, turningOff = false, wasOn = false, menuMode = false, started = false, newGame = null, baseMoves = 0;
 
   // ---- phone or desktop? Decided from the device, and re-decided only when the window WIDTH changes
   // (never when the on-screen keyboard changes the height, or the layout would flip mid-game).
-  const isPhone = () => location.search.includes('mobile') || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600) || innerWidth < 700; // ?mobile forces phone mode (handy for testing)
+  const isPhone = () => location.search.includes('mobile') || matchMedia('(pointer: coarse)').matches || innerWidth < 700; // touch screens (tablets too) get the tap layout; ?mobile forces it
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   let mobile = isPhone(), lastW = innerWidth, baseH = 0;
-  let mono = false; try { mono = localStorage.getItem('zgen-mono') === '1'; } catch (e) {}
+  let mono = false, clear = false; try { mono = localStorage.getItem('zgen-mono') === '1'; clear = localStorage.getItem('zgen-clear') === '1'; } catch (e) {}
+  const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   // ---- sound effects: the engine names the cue, the page plays it. The three files differ by about 14 dB, so volumes are evened out here.
   const SFX = { strike: 0.35, ding: 1, ding2: 0.55 }, sfxEls = {};
   let sound = true; try { sound = localStorage.getItem('zgen-sound') !== '0'; } catch (e) {}
   function loadSounds() {
+    if (actx) return; // already loaded: the monitor was switched off and on again
     for (const n in SFX) { const a = new Audio('assets/sounds/' + n + '.mp3'); a.preload = 'auto'; sfxEls[n] = a; }
     try { actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); fetch('assets/sounds/startup.mp3').then(r => r.arrayBuffer()).then(b => actx.decodeAudioData(b)).then(b => { startupBuf = b; }).catch(() => {}); } catch (e) {}
   }
-  let actx, startupBuf; // the startup jingle uses Web Audio: a context started during the power-on tap stays allowed to play later
+  let actx, startupBuf, jingle; // the startup jingle uses Web Audio: a context started during the power-on tap stays allowed to play later
   function playStartup() {
-    if (!sound || !actx || !startupBuf) return;
-    const src = actx.createBufferSource(), vol = actx.createGain(); src.buffer = startupBuf; vol.gain.value = 0.5; src.connect(vol); vol.connect(actx.destination); src.start();
+    if (!sound || !actx || !startupBuf || turningOff) return;
+    const src = jingle = actx.createBufferSource(), vol = actx.createGain(); src.buffer = startupBuf; vol.gain.value = 0.5; src.connect(vol); vol.connect(actx.destination); src.start();
   }
   function playSounds(names) { // called straight after a command, so the browser still counts it as the player's own action
     if (!sound) return;
     for (const n of new Set(names)) { const a = sfxEls[n] && sfxEls[n].cloneNode(); if (a) { a.volume = SFX[n]; a.play().catch(() => {}); } }
   }
-  const SIZES = [12, 16, 10]; let sizeIx = 0;
+  const SIZES = [12, 16, 10], DESK = [16, 20, 13]; let sizeIx = 0; // text size: normal, large, small
   try { sizeIx = Math.max(0, SIZES.indexOf(+localStorage.getItem('zgen-fs'))); } catch (e) {}
 
-  const end = () => { scroll.scrollTop = scroll.scrollHeight; };
+  let anchor = null; // the start of the latest reply: a long one is shown from its beginning, not its end
+  const below = () => scroll.classList.toggle('below', scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop > 24);
+  const end = () => { const max = scroll.scrollHeight - scroll.clientHeight; scroll.scrollTop = anchor && anchor.isConnected ? Math.min(max, anchor.offsetTop) : max; below(); };
+  scroll.addEventListener('scroll', below, { passive: true });
+  $('more').addEventListener('click', () => { scroll.scrollTop += scroll.clientHeight * 0.8; });
   function fit() { // desktop: scale the whole monitor to fit the window
     if (mobile) { stage.style.transform = 'none'; return; }
     stage.style.transform = `scale(${Math.min(innerWidth / 940, innerHeight / 800)})`;
@@ -216,35 +312,50 @@
     const vv = window.visualViewport, h = vv ? vv.height : innerHeight;
     baseH = Math.max(baseH, innerHeight, h);
     stage.style.top = (vv ? vv.offsetTop : 0) + 'px'; stage.style.height = h + 'px';
+    setSize();
     document.body.classList.toggle('kbd', h < baseH * 0.8);
     document.body.classList.toggle('land', innerWidth > baseH && baseH <= 560);
     end();
   }
+  function setSize() { // tablets have room for bigger letters
+    const px = mobile ? SIZES[sizeIx] * (Math.min(innerWidth, baseH || innerHeight) >= 700 ? 1.34 : 1) : DESK[sizeIx];
+    document.documentElement.style.setProperty('--fs', px + 'px');
+  }
   function applyMode() {
     document.body.classList.toggle('mobile', mobile);
-    document.documentElement.style.setProperty('--fs', SIZES[sizeIx] + 'px');
-    const ot = $('offtext'), fn = $('fsnote'); // both are gone once the monitor is on
-    if (mobile) { if (ot) ot.firstChild.textContent = 'TAP THE SCREEN'; layout(); }
-    else { stage.style.top = ''; stage.style.height = ''; if (ot) ot.firstChild.textContent = 'CLICK OR PRESS ANY KEY'; fit(); }
-    const d = document.documentElement;
-    if (fn && !(d.requestFullscreen || d.webkitRequestFullscreen)) fn.style.display = 'none'; // e.g. iPhone has no full screen
+    setSize();
+    const ot = $('offtext'); // gone once the monitor is on
+    if (ot) ot.textContent = mobile ? 'TAP TO PLAY' : 'PRESS ANY KEY';
+    if (mobile) layout(); else { stage.style.top = ''; stage.style.height = ''; fit(); }
   }
-  addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; baseH = 0; mobile = isPhone(); applyMode(); } else if (mobile) layout(); });
+  addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; baseH = 0; mobile = isPhone(); applyMode(); } else if (mobile) layout(); room.resize(); });
   addEventListener('orientationchange', () => { baseH = 0; setTimeout(layout, 300); });
   if (window.visualViewport) { visualViewport.addEventListener('resize', layout); visualViewport.addEventListener('scroll', layout); }
-  cmd.addEventListener('focus', () => { setTimeout(() => { scrollTo(0, 0); layout(); }, 60); setTimeout(() => scrollTo(0, 0), 350); }); // stop iOS jumping the page
+  cmd.addEventListener('focus', () => { setTimeout(() => { anchor = null; scrollTo(0, 0); layout(); }, 60); // typing: show the prompt
+    setTimeout(() => scrollTo(0, 0), 350); }); // stop iOS jumping the page
 
   const wait = ms => (skip ? Promise.resolve() : sleep(ms));
-  function refresh() { const s = status(); $('room').textContent = s.room; $('stats').textContent = `Score:${s.score}/${s.max} Moves:${s.moves}`; updatePad(); }
+  function refresh() {
+    const s = status(), c = context(), hp = c.hp ?? S.hp, bat = c.battery, st = $('stats');
+    $('room').textContent = s.room;
+    const fill = label => {
+      st.textContent = (typeof bat === 'number' ? `Bat:${bat}% ` : '') + (mobile ? `${label}${s.score}/${s.max}` : `Score:${s.score}/${s.max} Moves:${s.moves}`);
+      if (hp < 3) { const h = document.createElement('span'); h.className = 'hp'; h.textContent = ['DEAD', 'NEAR DEATH', 'HURT'][Math.max(hp, 0)]; st.prepend(h, ' '); }
+    };
+    fill('Score ');
+    if (mobile && $('status').offsetHeight > parseFloat(getComputedStyle($('status')).lineHeight) * 1.5) fill('');
+    dock();
+  }
   function announce(text) { const d = document.createElement('div'); d.textContent = text; sr.append(d); while (sr.children.length > 6) sr.firstChild.remove(); }
 
   // type text like an 8-bit machine: a few characters per frame; any key skips to the end
   async function typeOut(text, per = mobile ? 18 : 6, delay = 0) {
+    if (still()) delay = 0, per = 1e4;
     const t = document.createTextNode(''); log.append(t);
     for (let i = 0; i < text.length && !skip; i += per) { t.data = text.slice(0, i + per); end(); await (delay ? sleep(delay) : frame()); }
     t.data = text; end();
   }
-  async function typeChunks(chunks, per = mobile ? 18 : 6, delay = 0) {
+  async function typeChunks(chunks, per = still() ? 1e4 : mobile ? 18 : 6, delay = 0) {
     const segs = chunks.map((c, i) => ({ cls: c[1], text: c[0] + (i < chunks.length - 1 ? '\n' : '') }));
     const nodes = segs.map(g => { const el = document.createElement('span'); if (g.cls) el.className = g.cls; const t = document.createTextNode(''); el.append(t); log.append(el); return t; });
     let budget = per;
@@ -261,6 +372,7 @@
   // the C64 "loading" border: random bands of colour
   const C64 = ['#000', '#fff', '#883932', '#67b6bd', '#8b5429', '#55a049', '#40318d', '#bfce72', '#8b5429', '#9ae29b'];
   async function loadingBorder(ms) {
+    if (still()) return;
     for (let t = 0; t < ms && !skip; t += 50) { glass.style.background = C64[Math.floor(Math.random() * C64.length)]; await sleep(50); }
     glass.style.background = '';
   }
@@ -268,7 +380,7 @@
   async function boot(intro, introChunks) {
     try { await bootSequence(intro, introChunks); }
     catch (e) { showError(e.message); log.append('\n' + intro + '\n\n'); }
-    finally { $('skiphint').remove(); if (!menuMode) started = true; skip = false; busy = false; row.style.display = 'block'; pad.classList.add('on'); end(); if (!mobile) cmd.focus(); }
+    finally { $('skiphint').remove(); if (!menuMode) started = true; skip = false; busy = false; row.style.display = 'block'; pad.classList.add('on'); if (!menuMode) tagWords(); dock(); end(); if (!mobile) cmd.focus(); }
   }
   async function bootSequence(intro, introChunks) {
     $('crt').classList.add('on'); await sleep(750);
@@ -281,16 +393,27 @@
       await loadingBorder(1800);
       await typeOut('READY.\n', 2, 30); await wait(250); await typeOut('RUN', 1, 110); await wait(500);
     }
-    log.textContent = '';
+    log.textContent = ''; anchor = null;
     const logo = new Image(); logo.id = 'logo'; logo.src = 'assets/zgen-logo-8bit.png'; logo.alt = 'ZGen';
     if (!skip) logo.className = 'reveal';
     log.append(logo); if (!skip) playStartup(); // the jingle lasts about 3 seconds, matching the logo reveal
     $('status').style.display = 'flex'; refresh();
     if (!skip) { loadingBorder(1300); await sleep(2600); await wait(600); }
     newGame = { intro, introChunks };
-    if (menuEntries().length > 1) { menuMode = true; const m = menuChunks(); await typeChunks(m.chunks); announce(m.text); showMenu(); return; } // saved games exist: ask first
-    await typeChunks([...introChunks, ['\n', '']]); announce(intro); updatePad(); // (on a phone the keyboard waits until you ask for it)
+    if (menuEntries().length > 1) { menuMode = true; $('status').style.visibility = 'hidden'; const m = menuChunks(); await typeChunks(m.chunks); announce(m.text); return; } // saved games exist: ask first (no score until one is chosen)
+    await typeIntro(); // (on a phone the keyboard waits until you ask for it)
   }
+
+  // phones have no room for the small print: title, one line about tapping, then the room
+  const forPhone = list => mobile ? list.flatMap(c => c[0].includes('Type HELP') ? [['Tap an underlined word to use it.', 'hint'], ['', '']] : [c]) : list;
+  async function typeIntro() {
+    if (mobile) log.replaceChildren(); // the logo has had its moment on the hold screen and the boot
+    anchor = log.appendChild(document.createElement('span'));
+    const list = forPhone(newGame.introChunks);
+    await typeChunks([...list, ['\n', '']]); announce(list.map(c => c[0]).join('\n')); showRoom();
+  }
+  // the first screen: if the title and the first room do not fit together, the room wins
+  function showRoom() { const t = [...log.querySelectorAll('.room')].pop(); if (t && anchor && scroll.scrollHeight - anchor.offsetTop > scroll.clientHeight) anchor = t; end(); }
 
   // ---- start menu: shown when there is a saved game to go back to
   const describe_ = i => `${i.room}, score ${i.score}, move ${i.moves}`;
@@ -304,136 +427,474 @@
     const e = menuEntries(), lines = e.map((x, i) => `  ${i + 1}. ${x.label}`), tail = '(Type the number, or NEW, CONTINUE or LOAD.)';
     return { chunks: [['\nWHAT WOULD YOU LIKE TO DO?', 'room'], ...lines.map(l => [l, 'item']), [tail, 'dim'], ['\n', '']], text: ['What would you like to do?', ...lines, tail].join('\n') };
   }
-  function showMenu() { // tap targets for phones
-    $('status').style.visibility = 'hidden'; // no score or room until a game has been chosen
-    pad.classList.add('menu'); strip.innerHTML = ''; strip.className = 'on';
-    menuEntries().forEach((x, i) => strip.append(chip(x.short, () => submit(String(i + 1)))));
-  }
   async function menuStep(v) {
     const t = v.trim().toLowerCase(), e = menuEntries();
     const pick = /^\d+$/.test(t) ? e[+t - 1] : (t ? e.find(x => x.key.startsWith(t)) : null);
-    if (!pick) { const msg = 'Please choose one of the options above.'; await typeChunks([[msg, 'dim'], ['\n', '']]); announce(msg); showMenu(); return; }
+    if (!pick) { const msg = 'Please choose one of the options above.'; await typeChunks([[msg, 'dim'], ['\n', '']]); announce(msg); return; }
     if (pick.key !== 'new') {
       const out = run(pick.key === 'load' ? 'restore' : 'continue'), ch = chunks();
-      if (/failed|No saved|No autosaved/.test(out)) { await typeChunks([...ch, ['\n', '']]); announce(out); showMenu(); return; }
-      menuMode = false; $('status').style.visibility = ''; pad.classList.remove('menu'); closeStrip(); refresh(); started = true; baseMoves = S.moves;
+      if (/failed|No saved|No autosaved/.test(out)) { await typeChunks([...ch, ['\n', '']]); announce(out); return; }
+      menuMode = false; $('status').style.visibility = ''; refresh(); started = true; baseMoves = S.moves;
       await typeChunks([...ch, ['\n', '']]); announce(out); return;
     }
-    menuMode = false; $('status').style.visibility = ''; pad.classList.remove('menu'); closeStrip(); started = true; baseMoves = 0; refresh();
-    await typeChunks([...newGame.introChunks, ['\n', '']]); announce(newGame.intro);
+    menuMode = false; $('status').style.visibility = ''; started = true; baseMoves = 0; refresh();
+    await typeIntro();
   }
 
-  async function submit(v) {
+  // commands the page answers itself: sound, color, text size, clear text
+  function setting(t) {
+    let m;
+    if (m = t.match(/^(sound|sfx|mute|unmute)(?:\s+(on|off))?$/)) {
+      sound = m[2] ? m[2] === 'on' : m[1] === 'unmute' ? true : m[1] === 'mute' ? false : !sound; keep('zgen-sound', sound ? '1' : '0');
+      return sound ? 'Sound is on. Type SOUND to turn it off.' : 'Sound is off. Type SOUND to turn it back on.';
+    }
+    if (m = t.match(/^colou?r(?:\s+(on|off))?$/)) {
+      mono = m[1] ? m[1] === 'off' : !mono; document.body.classList.toggle('mono', mono); keep('zgen-mono', mono ? '1' : '0');
+      return mono ? 'Color is off. Type COLOR to turn it back on.' : 'Color is on. Type COLOR to turn it off.';
+    }
+    if (m = t.match(/^clear(?:\s+text)?(?:\s+(on|off))?$/)) {
+      clear = m[1] ? m[1] === 'on' : !clear; document.body.classList.toggle('clear', clear); keep('zgen-clear', clear ? '1' : '0');
+      return clear ? 'Clear text is on. Type CLEAR for the old screen.' : 'Clear text is off. Type CLEAR to turn it back on.';
+    }
+    if (/^(text )?size$/.test(t)) {
+      sizeIx = (sizeIx + 1) % SIZES.length; keep('zgen-fs', SIZES[sizeIx]); setSize();
+      return `Text size: ${['normal', 'large', 'small'][sizeIx]}. Type SIZE to change it again.`;
+    }
+  }
+
+  let queued = null, inRoom = null;
+  const tap = v => { if (busy) { skip = true; queued = v; } else submit(v); }; // a button tapped while text is still typing is not lost
+  async function submit(v, instant) {
     if (busy) { skip = true; return; }
-    busy = true; row.classList.add('busy'); closeStrip();
-    const l = document.createElement('span'); l.className = 'cmdline'; l.dataset.cmd = v; l.textContent = '> ' + v + '\n'; log.append(l);
-    const colour = v.trim().toLowerCase().match(/^colou?r(?:\s+(on|off))?$/); // COLOUR switches the text colours on or off
-    const snd = v.trim().toLowerCase().match(/^(sound|sfx|mute|unmute)(?:\s+(on|off))?$/); // SOUND / MUTE / UNMUTE
+    busy = true; skip = !!instant; row.classList.add('busy'); untag();
+    const l = document.createElement('span'); l.className = 'cmdline'; l.dataset.cmd = v; l.textContent = '> ' + v + '\n'; log.append(l); anchor = l;
+    const t = v.trim().toLowerCase(), msg = menuMode ? null : setting(t);
     if (menuMode) { await menuStep(v); }
-    else if (snd) {
-      sound = snd[2] ? snd[2] === 'on' : snd[1] === 'unmute' ? true : snd[1] === 'mute' ? false : !sound;
-      try { localStorage.setItem('zgen-sound', sound ? '1' : '0'); } catch (e) {}
-      const msg = sound ? 'Sound is on. Type SOUND to turn it off.' : 'Sound is off. Type SOUND to turn it back on.';
-      await typeChunks([[msg, 'dim'], ['\n', '']]); announce(msg);
-    }
-    else if (colour) {
-      mono = colour[1] ? colour[1] === 'off' : !mono; document.body.classList.toggle('mono', mono);
-      try { localStorage.setItem('zgen-mono', mono ? '1' : '0'); } catch (e) {}
-      const msg = mono ? 'Color is off. Type COLOR to turn it back on.' : 'Color is on. Type COLOR to turn it off.';
-      await typeChunks([[msg, 'dim'], ['\n', '']]); announce(msg);
-    } else {
-      const out = run(v), pieces = chunks(); playSounds(typeof sfxList === 'function' ? sfxList() : []); refresh();
+    else if (mobile && /^(help|\?)$/.test(t)) { helpSheet(); }
+    else if (msg) { refresh(); await typeChunks([[msg, 'dim'], ['\n', '']]); announce(msg); }
+    else {
+      const out = run(v), pieces = forPhone(chunks()); playSounds(typeof sfxList === 'function' ? sfxList() : []); refresh();
       await typeChunks([...pieces, ['\n', '']]); announce(out);
+      if (t === 'map' && typeof mapData === 'function' && !context().over) openMap();
     }
-    skip = false; busy = false; row.classList.remove('busy'); end(); autosave();
+    if (!menuMode) tagWords();
+    skip = false; busy = false; row.classList.remove('busy'); dock(); end(); autosave();
+    if (queued) { const q = queued; queued = null; submit(q); }
   }
 
   // ---- autosave: phone browsers throw away background tabs, so keep the game safe
   function autosave() { if (!started || S.moves === baseMoves) return; try { // not until you have actually played a move, so choosing the wrong save cannot wipe a newer one
-    if (S.over) localStorage.removeItem('zgen-auto'); else if (powered) localStorage.setItem('zgen-auto', JSON.stringify(S)); } catch (e) {} }
+    if (S.over) localStorage.removeItem('zgen-auto'); else if (monitorOn) localStorage.setItem('zgen-auto', JSON.stringify(S)); } catch (e) {} }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autosave(); });
   addEventListener('pagehide', autosave);
 
-  // ---- tap buttons: directions, verbs, and the things actually in the room
-  const chip = (label, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (cls ? ' ' + cls : ''); b.textContent = label; if (fn) b.addEventListener('click', fn); return b; };
-  const carriedLoose = c => c.items.filter(i => i.carried && !i.fixed), npcs = c => c.items.filter(i => i.npc);
-  // [label, command word, first-choice list, joining word, second-choice list]; no list = do it straight away
-  const VERBS = [
-    ['TAKE', 'take', c => c.items.filter(i => !i.carried && !i.fixed)], ['DROP', 'drop', carriedLoose], ['EXAM', 'examine', c => c.items], ['READ', 'read', c => c.items.filter(i => i.read)],
-    ['OPEN', 'open', c => c.items.filter(i => (i.cont && !i.open) || i.openable)], ['USE', 'use', c => c.items.filter(i => i.carried || i.usable)], ['TALK', 'talk', npcs], ['GIVE', 'give', carriedLoose, 'to', npcs],
-    ['ATTK', 'attack zombie'], ['THRW', 'throw', carriedLoose, '', c => c.exits.map(e => ({ word: e.dir, label: e.dir.toUpperCase() }))], ['PUT', 'put', carriedLoose, 'in', c => c.items.filter(i => i.cont && i.open)], ['WAIT', 'wait'],
-    ['INV', 'inventory'], ['HINT', 'hint'], ['SCOR', 'score'], ['AA', null]
-  ];
-  let hot = null;
-  function closeStrip() { hot = null; strip.className = ''; strip.innerHTML = ''; for (const b of $('verbs').children) b.classList.remove('hot'); }
-  function offer(options, pick) {
-    strip.innerHTML = ''; strip.className = 'on';
-    if (!options.length) strip.append(chip('NOTHING HERE', null, 'off'));
-    for (const o of options) strip.append(chip((o.label || o.word).toUpperCase(), () => pick(o)));
-    strip.append(chip('X', closeStrip)); strip.scrollLeft = 0;
+  // ---- tappable words: only the text of the room you are in ----
+  let roomFrom = null; // first node of the current room's text
+  function untag() { for (const w of log.querySelectorAll('.w')) w.replaceWith(w.textContent); log.normalize(); }
+  function tagWords() {
+    untag();
+    const titles = log.querySelectorAll('.room'), title = titles[titles.length - 1];
+    if (S.room !== inRoom) { inRoom = S.room; roomFrom = title && anchor && anchor.compareDocumentPosition(title) & 4 ? title : anchor; }
+    else if (title && (!roomFrom || roomFrom.compareDocumentPosition(title) & 4)) roomFrom = title;
+    const c = context(), things = c.over ? [] : c.things || [];
+    for (let n = roomFrom && roomFrom.parentNode === log ? roomFrom : log.firstChild; n; n = n.nextSibling) if (!(n.classList && n.classList.contains('cmdline'))) mark(n, things);
   }
-  function verbTap(v, btn) {
-    if (busy) { skip = true; return; }
-    if (hot === btn) return closeStrip();
-    closeStrip();
-    const [label, word, first, join, second] = v;
-    if (!word) { sizeIx = (sizeIx + 1) % SIZES.length; try { localStorage.setItem('zgen-fs', SIZES[sizeIx]); } catch (e) {} return applyMode(); }
-    if (!first) return submit(word);
-    hot = btn; btn.classList.add('hot');
-    offer(first(context()), a => {
-      if (!second) { closeStrip(); return submit(`${word} ${a.word}`); }
-      offer(second(context()).filter(b => b.word !== a.word), b => { closeStrip(); submit(`${word} ${a.word} ${join} ${b.word}`.replace(/ {2,}/g, ' ')); });
+  function mark(node, things) {
+    if (!things.length) return;
+    const re = new RegExp('\\b(?:' + things.map(t => [...t.phrase].map(ch => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join("['’]?")).join('|') + ')(?![a-z0-9])', 'gi');
+    const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), texts = node.nodeType === 3 ? [node] : [];
+    while (walk.nextNode()) texts.push(walk.currentNode);
+    for (const text of texts) {
+      const s = text.data, parts = []; let at = 0;
+      for (const m of s.matchAll(re)) {
+        const said = m[0].toLowerCase().replace(/['’]/g, ''), t = things.find(x => x.phrase === said); if (!t) continue;
+        const span = document.createElement('span'); span.className = 'w ' + (t.id ? 'it' : 'scn'); span.dataset.p = said; span.textContent = m[0];
+        parts.push(s.slice(at, m.index), span); at = m.index + m[0].length;
+      }
+      if (parts.length) text.replaceWith(...parts, s.slice(at));
+    }
+  }
+  function tapWord(span, x, y) {
+    const t = (context().things || []).find(a => a.phrase === span.dataset.p); if (!t) return;
+    if (!t.id) return choose(`examine ${t.word}`);
+    itemSheet(t.id, null, mobile ? null : { x, y });
+  }
+
+  // ---- sheets: one real <dialog>, so focus, Esc and the background are handled by the browser ----
+  let goBack = null;
+  function sheet(title, nodes, { back, at, cls } = {}) {
+    goBack = back || null; $('dback').hidden = !back; $('dtitle').textContent = title; dbody.replaceChildren(...nodes); dbody.scrollTop = 0;
+    if (mobile && document.activeElement === cmd) cmd.blur(); // put the keyboard away
+    const kind = cls || (at ? 'pop' : 'sheet');
+    if (!(dlg.open && dlg.className === 'pop' && kind === 'sheet')) { // a second step stays in the desktop menu
+      dlg.className = kind; dlg.style.left = dlg.style.top = '';
+    }
+    if (!dlg.open) dlg.showModal();
+    if (at) { dlg.style.left = Math.max(8, Math.min(at.x, innerWidth - dlg.offsetWidth - 8)) + 'px'; dlg.style.top = Math.max(8, Math.min(at.y + 12, innerHeight - dlg.offsetHeight - 8)) + 'px'; }
+    dlg.focus();
+  }
+  const shut = () => { if (dlg.open) dlg.close(); };
+  const choose = v => { shut(); tap(v.replace(/ {2,}/g, ' ')); };
+  $('dclose').addEventListener('click', shut);
+  $('dback').addEventListener('click', () => goBack && goBack());
+  dlg.addEventListener('click', e => { if (e.target === dlg) shut(); }); // tap outside
+  dlg.addEventListener('close', () => { if (!mobile) cmd.focus(); });
+  // desktop: typing through an open word menu goes straight to the prompt
+  dlg.addEventListener('keydown', e => { if (dlg.className === 'pop' && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey) { shut(); cmd.focus(); } });
+
+  const el = (tag, text, cls) => { const n = document.createElement(tag); if (text) n.textContent = text; if (cls) n.className = cls; return n; };
+  const chip = (label, fn, cls) => { const b = el('button', label, 'chip' + (cls ? ' ' + cls : '')); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
+  const grid = (kids, cls) => { const g = el('div', '', 'grid' + (cls ? ' ' + cls : '')); g.append(...kids); return g; };
+  const Cap = s => s ? s[0].toUpperCase() + s.slice(1) : '';
+  const nameOf = i => Cap(i.name || i.word);
+  const holder = (c, i) => { while (i && i.where === 'in') i = c.items.find(x => x.id === i.inside); return i; };
+  const isMine = (c, i) => { const h = holder(c, i); return h ? h.where === 'inv' || h.where === 'worn' || (!h.where && h.carried) : !!i.carried; };
+  const itemChip = (c, i, back) => {
+    const box = i.where === 'in' && c.items.find(x => x.id === i.inside), b = chip(nameOf(i), () => itemSheet(i.id, back));
+    if (box) b.append(el('small', 'in ' + (box.name || box.word))); else if (i.where === 'worn') b.append(el('small', 'worn'));
+    return b;
+  };
+
+  function itemSheet(id, back, at) {
+    const c = context(), it = c.items.find(i => i.id === id); if (!it) return shut();
+    const acts = it.actions || [{ label: 'Look at', cmd: 'examine ' + it.word }];
+    sheet(nameOf(it), [grid(acts.map(a => chip(a.label, () => {
+      if (a.input === 'code') return keypad(a.cmd, () => itemSheet(id, back));
+      if (!a.pick) return choose(a.cmd);
+      const opts = a.pick === 'exit' ? c.exits.map(e => [e.name ? `${Cap(e.word)}: ${e.name}` : Cap(e.word), e.word])
+        : c.items.filter(o => o.id !== id && (a.from !== 'carried' || isMine(c, o)) && (a.pick === 'person' ? o.npc : a.pick === 'container' ? o.cont && o.open : true)).map(o => [nameOf(o), o.word]);
+      sheet(`${a.label.replace(/\.+$/, '')}: ${it.name || it.word}`, [opts.length ? grid(opts.map(([label, word]) => chip(label, () => choose(`${a.cmd} ${a.join || ''} ${word}`)))) : el('p', a.from === 'carried' ? 'You are not carrying anything.' : 'Nothing here to pick.')], { back: () => itemSheet(id, back) });
+    })))], { back, at });
+  }
+
+  function keypad(command, back) {
+    let code = '';
+    const shown = el('div', '', ''), draw = () => { shown.textContent = (code + '----').slice(0, 4); };
+    const press = k => { if (k === 'OK') { if (code.length === 4) choose(`${command} ${code}`); return; } code = k === 'DEL' ? code.slice(0, -1) : (code + k).slice(0, 4); draw(); };
+    shown.id = 'code'; shown.setAttribute('role', 'status'); draw();
+    sheet('Enter code', [shown, grid(['1', '2', '3', '4', '5', '6', '7', '8', '9', 'DEL', '0', 'OK'].map(k => chip(k, () => press(k), k === 'OK' ? 'go' : '')), 'keys')], { back });
+    dlg.onkeydown = e => { if (!$('code')) return; if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('DEL'); else if (e.key === 'Enter' && e.target === dlg) press('OK'); };
+  }
+
+  function helpSheet() {
+    const part = (title, ...lines) => [el('h3', title), ...lines.map(l => el('p', l))];
+    sheet('Help', [
+      ...part('How to play', 'Tap an underlined word to see what you can do with it.', 'The arrows walk you around. LOOK lists everything here. BAG is what you carry.', 'MENU has Hint, Undo, Map, Save and the text settings.'),
+      ...part('Staying alive', 'Looking is free. Time only passes when you do something.', 'Zombies give you one free move. After that they bite. Leave, or Attack.', 'Your phone is your light and your boarding pass. Watch the battery.'),
+      ...part('How to type', 'Tap TYPE and use short commands: TAKE PHONE, OPEN FRIDGE, SHOW PHONE TO GUARD, GO TO KITCHEN.'),
+    ]);
+  }
+
+  function lookSheet() {
+    const c = context(), r = rooms[S.room], dark = r.dark && c.blind;
+    const here = c.items.filter(i => !isMine(c, i)), people = here.filter(i => i.npc), things = here.filter(i => !i.npc), scenery = c.scenery || [];
+    const nodes = [el('p', dark ? 'It is pitch black. You cannot see a thing.' : typeof r.desc === 'function' ? r.desc() : r.desc)];
+    for (const [title, list] of [['People', people], ['Things', things]]) if (list.length) nodes.push(el('h3', title), grid(list.map(i => itemChip(c, i, lookSheet))));
+    if (scenery.length) nodes.push(el('h3', 'Also here'), grid(scenery.map(s => chip(s.label || s.word, () => choose('examine ' + s.word)))));
+    sheet(status().room, nodes);
+  }
+
+  function bagSheet() {
+    const c = context(), mine = c.items.filter(i => isMine(c, i));
+    const count = c.bagCount !== undefined ? `Hands and pack: ${c.bagCount} of ${c.bagMax}` : '';
+    sheet('Your bag', mine.length ? [...(count ? [el('p', count)] : []), grid(mine.map(i => itemChip(c, i, bagSheet)))] : [el('p', 'You are empty-handed.')]);
+  }
+
+  function moreSheet() {
+    const c = context(), d = document.documentElement;
+    const b = (label, v, sub) => { const x = chip(label, () => choose(v)); if (sub) x.append(el('small', sub)); return x; };
+    const list = [b('Wait', 'wait'), b('Hint', 'hint'), ...(c.canUndo === false ? [] : [b('Undo', 'undo')]),
+      chip('Map', () => { if (typeof mapData === 'function') openMap(); else choose('map'); }), b('Score', 'score'), b('Save', 'save'), b('Load', 'restore'),
+      b('Text size', 'size', ['normal', 'large', 'small'][sizeIx]), b('Clear text', 'clear', clear ? 'on' : 'off'), b('Color', 'color', mono ? 'off' : 'on'), b('Sound', 'sound', sound ? 'on' : 'off'), b('Restart', 'restart')];
+    if (d.requestFullscreen || d.webkitRequestFullscreen) list.push(chip('Full screen', () => { goFs(); shut(); }));
+    if (mobile) list.unshift(chip('Help', helpSheet));
+    sheet('Menu', [grid(list, 'wide')]);
+  }
+
+  // ---- map: rooms you know, drawn from mapData() ----
+  function openMap(floor) {
+    const m = mapData(), by = {}; for (const r of m.rooms) by[r.id] = r;
+    const here = by[m.here]; if (floor === undefined) floor = here ? here.z : 0;
+    let north = 1; // which way y runs, read from any known north exit
+    for (const [a, b] of m.links) for (const [p, q] of [[a, b], [b, a]]) if (rooms[p] && rooms[p].x.n === q && by[p] && by[q] && by[p].y !== by[q].y) north = Math.sign(by[q].y - by[p].y);
+    const list = m.rooms.filter(r => r.z === floor), W = 100, H = 68, BW = 41, BH = 24;
+    // empty rows and columns are squeezed out; compass order is kept
+    const ranks = vals => { const u = [...new Set(vals)].sort((a, b) => a - b); return v => u.indexOf(v); };
+    const col = ranks(list.map(r => r.x)), rank = ranks(list.map(r => -north * r.y));
+    const X = r => col(r.x) * W + W / 2, Y = r => rank(-north * r.y) * H + H / 2;
+    const ns = (tag, at, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in at) n.setAttribute(k, at[k]); if (text) n.textContent = text; return n; };
+    const w = Math.max(...list.map(X)) + W / 2, h = Math.max(...list.map(Y)) + H / 2;
+    const k = Math.max(0.9, Math.min(1.5, (innerWidth - 40) / w, (innerHeight - 230) / h)); // as big as fits, never too small to read
+    const svg = ns('svg', { width: w * k, height: h * k, viewBox: `0 0 ${w} ${h}` });
+    // links run edge to edge (diagonals corner to corner), under boxes that are solid
+    for (const [a, b] of m.links) if (by[a] && by[b] && by[a].z === floor && by[b].z === floor) {
+      const sx = Math.sign(X(by[b]) - X(by[a])), sy = Math.sign(Y(by[b]) - Y(by[a]));
+      svg.append(ns('line', { x1: X(by[a]) + sx * BW, y1: Y(by[a]) + sy * BH, x2: X(by[b]) - sx * BW, y2: Y(by[b]) - sy * BH }));
+    }
+    for (const r of list) {
+      const isHere = r.id === m.here, g = ns('g', { class: isHere ? 'here' : r.visited ? 'seen' : 'unknown' });
+      g.append(ns('rect', { x: X(r) - BW, y: Y(r) - BH, width: BW * 2, height: BH * 2 }));
+      const words = (r.name ? short(r.name) : '?').split(' '), lines = [];
+      for (const word of words) if (lines.length && (lines[lines.length - 1] + ' ' + word).length <= 10) lines[lines.length - 1] += ' ' + word; else lines.push(word);
+      const stairs = m.links.some(([a, b]) => (a === r.id && by[b] && by[b].z !== floor) || (b === r.id && by[a] && by[a].z !== floor));
+      if (stairs) lines.push('[stairs]');
+      lines.forEach((line, i) => g.append(ns('text', { x: X(r), y: Y(r) + 3 + (i - (lines.length - 1) / 2) * 11 }, line)));
+      if (r.visited && !isHere && r.name) {
+        g.setAttribute('tabindex', 0); g.setAttribute('role', 'button'); g.setAttribute('aria-label', 'Go to ' + r.name);
+        g.addEventListener('click', () => choose('go to ' + r.name));
+        g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose('go to ' + r.name); } });
+      }
+      svg.append(g);
+    }
+    const floors = [...new Set(m.rooms.map(r => r.z))].sort((a, b) => b - a), box = el('div', '', 'map'); box.append(svg);
+    const nodes = [box, el('p', 'Tap a place to walk there.')];
+    if (floors.length > 1) { const g = grid(floors.map(z => chip(z > 0 ? 'Upstairs' : z < 0 ? 'Below' : 'Ground', () => openMap(z), z === floor ? 'go' : ''))); g.style.setProperty('--cols', floors.length); nodes.unshift(g); }
+    sheet('Map', nodes, { cls: 'full' });
+    const at = here && here.z === floor ? [X(here), Y(here)] : [w / 2, h / 2];
+    box.scrollTo(at[0] * k - box.clientWidth / 2, at[1] * k - box.clientHeight / 2);
+  }
+
+  // ---- the dock: where you can go, and the four things you always need ----
+  const SHORT = { 'Your Bedroom': 'Bedroom', "Mrs. Alvarez's Porch": 'Porch', 'Quik-Stop Stockroom': 'Stock room', "Handy Hank's Hardware": 'Hardware', 'Millbrook Pharmacy': 'Pharmacy', "St. Brigid's Hospital Lobby": 'Hospital', "Nurses' Staff Room": 'Staff Room', "St. Brigid's Ward": 'Ward', 'Galleria Mall Atrium': 'Mall', 'Zap! Electronics': 'Zap!', 'Galleria Food Court': 'Food Court', 'Galaxy Warp Arcade': 'Arcade', 'Millbrook Skate Park': 'Skate Park', 'Switchback Trail': 'Switch back', 'Kestrel Lookout': 'Lookout', 'Route 9 On-Ramp': 'On-Ramp', 'Fort Marrow Gate': 'Fort Gate', 'Kestrel Trailhead': 'Trail head' };
+  const short = n => SHORT[n] || n;
+  const ORDER = ['w', 'nw', 'n', 'ne', 'e', 'sw', 's', 'se', 'u', 'd', 'in', 'out'];
+  const TURN = { n: 0, ne: 45, e: 90, se: 135, s: 180, sw: 225, w: 270, nw: 315 };
+  const arrow = d => `<svg viewBox="0 0 12 12" aria-hidden="true">${d in TURN ? `<path transform="rotate(${TURN[d]} 6 6)" d="M6 0l6 6H8v6H4V6H0z"/>` : d === 'u' ? '<path d="M6 0l6 6H0zM6 6l6 6H0z"/>' : d === 'd' ? '<path d="M0 0h12L6 6zM0 6h12l-6 6z"/>' : '<path d="M0 0h12v12H0zM3 3v6h6V3z"/>'}</svg>`;
+  function exitChips(c) {
+    const target = d => String(rooms[S.room].x[d]), list = c.exits.filter(e => !((e.dir === 'in' || e.dir === 'out') && c.exits.some(o => o !== e && o.dir !== 'in' && o.dir !== 'out' && target(o.dir) === target(e.dir))));
+    const order = list.length > 6 ? ['nw', 'n', 'ne', 'e', 'w', 'sw', 's', 'se', ...ORDER.slice(8)] : ORDER; // a full crossroads reads as two rows, west side first
+    list.sort((a, b) => order.indexOf(a.dir) - order.indexOf(b.dir));
+    return list.map(e => {
+      const b = chip('', () => tap('go ' + word), e.blocked ? 'blocked' : ''), dir = el('small', '', 'dir'), word = e.word || e.dir;
+      dir.innerHTML = arrow(e.dir); if (e.name) dir.append(e.dir.length > 2 || e.dir === 'u' || e.dir === 'd' ? word : e.dir);
+      b.append(dir, el('span', e.name ? short(e.name) : e.dir.length === 2 && e.dir !== 'in' ? e.dir.toUpperCase() : word));
+      b.setAttribute('aria-label', `Go ${word}${e.name ? ' to ' + e.name : ''}${e.blocked ? ' (blocked)' : ''}`);
+      return b;
     });
   }
-  function buildPad() {
-    for (const [label, dir] of [['NW', 'nw'], ['N', 'n'], ['NE', 'ne'], ['W', 'w'], ['LOOK', 'look'], ['E', 'e'], ['SW', 'sw'], ['S', 's'], ['SE', 'se'], ['UP', 'u'], ['DN', 'd'], ['TYPE', null]]) {
-      const b = chip(label, dir ? () => submit(dir) : () => cmd.focus());
-      if (dir && dir !== 'look') b.dataset.dir = dir;
-      b.setAttribute('aria-label', dir === 'look' ? 'look around' : dir ? 'go ' + dir : 'open the keyboard');
-      $('dpad').append(b);
+  function dock() {
+    if (!mobile) return;
+    pad.replaceChildren();
+    const big = (label, fn, sub, cls) => { const b = chip(label, fn, cls); if (sub) b.append(el('small', sub)); return b; };
+    if (menuMode) return pad.append(...menuEntries().map((x, i) => big(x.short, () => tap(String(i + 1)), x.label.split(' - ')[1], i ? '' : 'go')));
+    const c = context();
+    if (c.over) {
+      const list = [];
+      if (c.canUndo) list.push(big('Undo', () => tap('undo'), 'take back that move', 'go'));
+      list.push(big('Restart', () => tap('restart')));
+      if (saveInfo('zgen')) list.push(big('Load', () => tap('restore'), 'your saved game'));
+      return pad.append(...list);
     }
-    if (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) { const f = chip('FULL', goFs); f.id = 'fsbtn'; f.setAttribute('aria-label', 'go full screen'); $('verbs').append(f); }
-    for (const v of VERBS) { const b = chip(v[0], null); b.addEventListener('click', () => verbTap(v, b)); $('verbs').append(b); }
-  }
-  function updatePad() {
-    if (!mobile || typeof context !== 'function') return;
-    const ex = new Set(context().exits.map(e => e.dir));
-    for (const b of document.querySelectorAll('#dpad [data-dir]')) b.classList.toggle('off', !ex.has(b.dataset.dir));
-    if (context().confirm && !menuMode) { strip.innerHTML = ''; strip.className = 'on'; strip.append(chip('YES', () => submit('y')), chip('NO', () => submit('n'))); } // a question is waiting
+    if (c.confirm) { const g = grid([chip('Yes', () => tap('y'), 'go'), chip('No', () => tap('n'))]); return pad.append(g); }
+    const threat = c.threat ?? c.zombies > 0, exits = exitChips(c), g = grid(exits, threat ? 'flee' : '');
+    g.id = 'exits'; g.style.setProperty('--cols', exits.length > 6 ? 4 : exits.length === 4 ? 2 : exits.length > 3 ? 3 : Math.max(exits.length, 1));
+    const util = el('div'); util.id = 'util';
+    if (threat) util.append(chip('Attack', () => tap(c.attackCmd || 'attack zombie'), 'hot'));
+    util.append(chip('Bag', bagSheet), chip('Look', () => { if (!busy) submit('look', true).then(lookSheet); }), chip('Type', () => cmd.focus()), chip('Menu', moreSheet));
+    pad.append(g, util);
   }
   pad.addEventListener('mousedown', e => e.preventDefault()); // tapping a button must not close the keyboard
-  log.addEventListener('click', e => { const t = e.target.closest && e.target.closest('.cmdline'); if (t && !busy) submit(t.dataset.cmd); }); // tap an old command to repeat it
-  buildPad();
+  log.addEventListener('click', e => {
+    if (busy) return;
+    // a word is only a line tall, so the nearest one within 20px takes the tap
+    let word = e.target.closest('.w'), best = 20;
+    if (!word && !e.target.closest('.cmdline')) for (const w of log.querySelectorAll('.w')) for (const r of w.getClientRects()) {
+      const d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom));
+      if (d < best) { best = d; word = w; }
+    }
+    if (word) return tapWord(word, e.clientX, e.clientY);
+    const t = e.target.closest('.cmdline'); if (t) submit(t.dataset.cmd); // tap an old command to repeat it
+  });
+
+  // Tab completes the last word from what is here
+  let tabs = null;
+  function complete() {
+    const v = cmd.value;
+    if (!tabs || tabs.made !== v) {
+      const at = v.lastIndexOf(' ') + 1, head = v.slice(0, at), part = v.slice(at).toLowerCase(), c = context();
+      const words = at ? [...c.items.map(i => i.word), ...(c.scenery || []).map(s => s.word), ...c.exits.map(e => e.word), 'zombie', 'with', 'phone']
+        : ['look', 'examine', 'take', 'drop', 'open', 'close', 'read', 'talk', 'give', 'show', 'put', 'use', 'wear', 'eat', 'drink', 'attack', 'throw', 'inventory', 'wait', 'hint', 'score', 'undo', 'save', 'restore', 'restart', 'help', 'map'];
+      const list = [...new Set(words.filter(w => w && w.startsWith(part) && part))];
+      if (!list.length) return;
+      tabs = { list: list.map(w => head + w), i: -1 };
+    }
+    tabs.made = tabs.list[tabs.i = (tabs.i + 1) % tabs.list.length]; cmd.value = typed.textContent = tabs.made;
+  }
 
   cmd.addEventListener('keydown', e => {
     if (busy) { skip = true; e.preventDefault(); return; }
-    if (e.key === 'Enter') { const v = cmd.value; cmd.value = ''; typed.textContent = ''; if (v.trim()) { hist.push(v); hi = hist.length; } submit(v); }
+    if (e.key === 'Tab' && !e.shiftKey && cmd.value) { e.preventDefault(); complete(); }
+    else if (e.key === 'Enter') { const v = cmd.value; cmd.value = ''; typed.textContent = ''; if (v.trim()) { hist.push(v); hi = hist.length; } submit(v); }
     else if (e.key === 'ArrowUp') { if (hi > 0) { cmd.value = hist[--hi]; typed.textContent = cmd.value; } e.preventDefault(); }
     else if (e.key === 'ArrowDown') { cmd.value = hi < hist.length - 1 ? hist[++hi] : ''; hi = Math.min(hi + 1, hist.length); typed.textContent = cmd.value; e.preventDefault(); }
   });
-  cmd.addEventListener('input', () => { if (busy) cmd.value = ''; typed.textContent = cmd.value; });
-  addEventListener('mousedown', () => { wasOn = powered; if (!powered) return powerOn(); if (busy) skip = true; if (!mobile) setTimeout(() => cmd.focus(), 0); });
-  addEventListener('keydown', e => { if (!powered) { if (e.key !== 'F11') powerOn(); return; } if (busy) skip = true; if (!mobile) cmd.focus(); });
-  $('power').addEventListener('click', () => { if (wasOn) location.reload(); }); // power button restarts once on
+  cmd.addEventListener('input', () => { if (busy) cmd.value = ''; typed.textContent = cmd.value; anchor = null; end(); });
+  addEventListener('mousedown', () => { if (turningOff) return; wasOn = monitorOn; if (!monitorOn) return powerOn(); room.skip(); if (busy) skip = true; if (!mobile && !dlg.open) setTimeout(() => cmd.focus(), 0); });
+  addEventListener('keydown', e => { if (turningOff) return e.preventDefault(); if (!monitorOn) { if (e.key !== 'F11') powerOn(); return; } if (!e.repeat) room.skip(); if (busy) skip = true; if (!mobile && !dlg.open) cmd.focus(); });
+  $('power').addEventListener('click', () => { if (wasOn) powerOff(); }); // switches off and glides back out to the room
 
-  // Chrome drops out of full screen when you leave the page; the FULL button (phone pad) puts it back.
+  // Chrome drops out of full screen when you leave the page; FULL SCREEN (under More) puts it back.
   function goFs() { const d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen; try { const p = f && f.call(d); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
-  function fsState() { document.body.classList.toggle('needfs', powered && !location.search.includes('skip') && !(document.fullscreenElement || document.webkitFullscreenElement)); }
-  document.addEventListener('fullscreenchange', fsState); document.addEventListener('webkitfullscreenchange', fsState);
+
+  // ---- the room ----
+  // Pixel rects [x, y, width, height] copied from assets/room/room.json, which tools/room.py writes with the renders.
+  // (Copied, not fetched: the game must work from file://.) Update these whenever the renders change.
+  const ROOM = {
+    wide: { size: [2560, 1440], screen: [1083.16, 483.05, 393.68, 295.26], power: [1457.3, 819.55, 28.72, 23.2] },
+    tall: { size: [1170, 2532], screen: [244.51, 724.63, 680.99, 510.74] },
+    close: { rect: [870.02, 419.02, 819.96, 461.23] } // where close.webp sits inside wide.webp
+  };
+  const room = (() => {
+    const home = glass.parentNode, power = $('power'), powerHome = power.parentNode, pics = {};
+    let box, scene, view, p = 0, moving = 0, err = null, last = null, failed = false;
+    const want = () => mobile && innerHeight > innerWidth ? ['tall'] : mobile ? ['wide'] : ['wide', 'close']; // only what this device needs
+    const load = name => pics[name] || (pics[name] = Object.assign(new Image(), { src: `assets/room/${name}.webp`, alt: '', className: 'pic' }));
+    const ready = names => Promise.all(names.map(n => load(n).decode()));
+    const place = (node, r) => Object.assign(node.style, { left: r[0] + 'px', top: r[1] + 'px', width: r[2] + 'px', height: r[3] + 'px' });
+
+    function remove() {
+      cancelAnimationFrame(moving); moving = 0;
+      if (glass.parentNode !== home) home.append(glass);
+      if (power.parentNode !== powerHome) powerHome.append(power);
+      power.removeAttribute('style'); glass.style.transform = '';
+      if (box) box.remove(); box = null;
+      document.body.classList.remove('inroom');
+    }
+    // build the scene for this window: the real glass and POWER on a desktop, a stand-in glass on a phone
+    function build() {
+      remove();
+      view = want()[0];
+      const d = ROOM[view], [sx, sy, sw, sh] = d.screen;
+      box = el('div'); box.id = 'den'; scene = el('div'); scene.id = 'scene'; box.append(scene);
+      scene.style.width = d.size[0] + 'px'; scene.style.height = d.size[1] + 'px';
+      scene.append(load(view)); place(pics[view], [0, 0, ...d.size]);
+      if (!mobile) { scene.append(load('close')); place(pics.close, ROOM.close.rect); }
+      let pane = glass;
+      if (mobile) { pane = el('div', '', 'holdglass'); const hold = $('off') ? $('off').cloneNode(true) : el('div', '', 'hold'); hold.removeAttribute('id'); for (const n of hold.querySelectorAll('[id]')) n.removeAttribute('id'); pane.append(hold); }
+      else { scene.append(power); place(power, d.power); }
+      scene.append(pane); pane.style.transform = `translate(${sx}px, ${sy}px) scale(${sw / 720})`;
+      const cap = el('div', mobile ? 'TAP TO PLAY' : 'PRESS ANY KEY TO PLAY'); cap.id = 'caption'; box.append(cap);
+      document.body.append(box);
+      document.body.classList.toggle('inroom', !mobile);
+      draw();
+    }
+    // a camera is a zoom and the scene point in the middle of the window
+    const hold = () => {
+      const d = ROOM[view], [iw, ih] = d.size, [x, y, w, h] = d.screen, s = Math.max(innerWidth / iw, innerHeight / ih);
+      const mid = (at, win, size) => Math.min(Math.max(at, win / 2 / s), size - win / 2 / s);
+      return { s, x: mid(x + w / 2, innerWidth, iw), y: mid(y + h * (view === 'tall' ? 0.9 : 0.6), innerHeight, ih) };
+    };
+    const play = () => {
+      const [x, y, w, h] = ROOM[view].screen;
+      if (mobile) return { s: Math.max(innerWidth / w, innerHeight / h), x: x + w / 2, y: y + h / 2 }; // the glass fills the screen
+      // the whole monitor is about 1.2 screens wide and 1.4 tall
+      return { s: Math.min(0.9 * innerHeight / (h * 1.4), 0.97 * innerWidth / (w * 1.2)), x: x + w / 2, y: y + h * 0.53 };
+    };
+    const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(2 - 2 * t, 3) / 2;
+    function camera() {
+      const a = hold(), b = play(), e = ease(p), s = a.s * Math.pow(b.s / a.s, e);
+      const k = Math.abs(b.s - a.s) < 1e-6 ? e : (1 / a.s - 1 / s) / (1 / a.s - 1 / b.s); // the monitor travels in a straight line on screen
+      return { s, x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
+    }
+    function draw() {
+      if (!box) return;
+      const c = camera();
+      if (err) { // the window changed size mid-move: fade out the difference instead of jumping
+        const left = 1 - ease(Math.min(1, (performance.now() - err.at) / 600));
+        c.s *= Math.pow(err.s, left); c.x += err.x * left; c.y += err.y * left;
+        const d = ROOM[view]; c.s = Math.max(c.s, Math.min(innerWidth / d.size[0], innerHeight / d.size[1]));
+        if (!left) err = null;
+      }
+      last = c;
+      const px = moving ? v => v : Math.round; // whole pixels keep text crisp at rest, but would make the glide shiver
+      scene.style.transform = `translate(${px(innerWidth / 2 - c.x * c.s)}px, ${px(innerHeight / 2 - c.y * c.s)}px) scale(${c.s})`;
+      if (mobile) { const h = scene.querySelector('.holdglass .hold'); h.style.opacity = 1; for (const n of h.children) { n.style.opacity = Math.max(0, 1 - p * 2.5); if (p) n.style.animation = 'none'; } box.style.opacity = p < 0.6 ? 1 : Math.max(0, (1 - p) / 0.4); }
+      const text = 40 * ROOM[view].screen[2] / 720 * c.s; // how big PRESS ANY KEY really is on screen
+      $('caption').hidden = p > 0 || text >= 12;
+    }
+    function arrive() {
+      if (!box) return;
+      cancelAnimationFrame(moving); moving = 0; p = 1; err = null;
+      document.body.classList.add('playing');
+      if (mobile) remove(); else { draw(); box.style.opacity = 1; }
+    }
+    return {
+      // show the room once its pictures are decoded; after 1.8s show the CSS monitor meanwhile, and fade the room in when it is ready
+      async open() {
+        document.body.classList.add('loading');
+        const pictures = ready(want()).then(() => { failed = false; if (!monitorOn) { build(); return true; } }, () => { failed = true; });
+        await Promise.race([pictures, sleep(1800)]);
+        document.body.classList.remove('loading');
+        if (!box && await pictures && box) box.animate([{ opacity: 0 }, { opacity: 1 }], 600);
+      },
+      enter(instant) {
+        if (!box) { failed = true; document.body.classList.remove('loading'); return; } // started before the pictures arrived
+        $('caption').hidden = true;
+        if (instant) return arrive();
+        if (still()) { arrive(); if (box) box.animate([{ opacity: 0 }, { opacity: 1 }], 350); return; }
+        const t0 = performance.now(), step = now => { p = Math.min(1, Math.max(0, (now - t0) / 2800)); if (p === 1) return arrive(); draw(); moving = requestAnimationFrame(step); };
+        moving = requestAnimationFrame(step);
+      },
+      // the same glide, backwards
+      async leave() {
+        if (!box) await Promise.race([ready(want()).then(() => { failed = false; build(); p = 1; draw(); }).catch(() => {}), sleep(300)]); // started on the CSS monitor: the pictures may be here by now
+        document.body.classList.remove('playing');
+        const from = p, t0 = performance.now(), ms = still() ? 0 : 2400;
+        if (!ms && box) box.animate([{ opacity: 0 }, { opacity: 1 }], 350);
+        const step = now => { p = from * (1 - Math.min(1, Math.max(0, (now - t0) / ms))); draw(); moving = p ? requestAnimationFrame(step) : 0; };
+        if (ms && box) { cancelAnimationFrame(moving); moving = requestAnimationFrame(step); await sleep(ms + 60); }
+        cancelAnimationFrame(moving); moving = 0; p = 0; err = null; draw();
+      },
+      skip() { if (moving) arrive(); },
+      resize() {
+        if (failed) return;
+        if (mobile && monitorOn) return box && remove(); // a phone that is playing has left the room behind
+        if (box && view === want()[0] && scene.contains(glass) !== mobile) { // same pictures: keep the scene, move the camera
+          if (moving && last) { err = null; const now = camera(); err = { at: performance.now(), s: last.s / now.s, x: last.x - now.x, y: last.y - now.y }; }
+          return draw();
+        }
+        if (!box && !monitorOn) return; // still loading: open() will build it
+        remove(); // a phone turned on its side, or a window crossing the phone width
+        ready(want()).then(() => { if (mobile && monitorOn) return; build(); if (monitorOn) arrive(); }).catch(() => { failed = true; remove(); });
+      }
+    };
+  })();
+
+  // POWER: the picture collapses, we glide back to the room, and everything is as it was before the first key press.
+  const offScreen = $('off'), skipHint = $('skiphint'), crt = $('crt');
+  let bootTimer;
+  async function powerOff() {
+    if (turningOff || !monitorOn) return;
+    turningOff = true; wasOn = false; autosave(); if (dlg.open) dlg.close(); cmd.blur(); $('power').blur();
+    try { if (jingle) jingle.stop(); } catch (e) {}
+    crt.classList.remove('on'); crt.classList.add('off'); glass.style.background = '#000'; $('led').classList.add('dim');
+    if (!still()) await sleep(380);
+    crt.style.visibility = 'hidden'; crt.after(offScreen);
+    if (!still()) offScreen.animate([{ filter: 'brightness(0)' }, { filter: 'brightness(0)', offset: .45 }, { filter: 'brightness(1)' }], 2400);
+    await room.leave();
+    while (busy) { skip = true; await sleep(30); } // text that was still typing finishes unseen
+    monitorOn = menuMode = started = skip = false; busy = true; newGame = null; queued = null; baseMoves = 0; anchor = null;
+    log.replaceChildren(); row.style.display = 'none'; pad.classList.remove('on'); cmd.value = typed.textContent = '';
+    $('status').style.display = 'none'; $('status').style.visibility = ''; glass.style.background = '';
+    crt.classList.remove('off'); skipHint.textContent = ''; offScreen.after(skipHint);
+    turningOff = false;
+  }
 
   // Browsers only allow full screen after a click or key press, so the screen starts "off" and powering on does both.
   function powerOn() {
-    if (powered) return; powered = true;
+    if (monitorOn || (document.body.classList.contains('loading') && !location.search.includes('skip'))) return; // nothing to press until the room (or, within 1.8s, the plain monitor) appears
+    monitorOn = true;
     loadSounds(); $('off').remove(); $('crt').style.visibility = 'visible'; $('led').classList.remove('dim');
-    if (location.search.includes('skip')) skip = true; // ?skip jumps past the boot sequence (and stays windowed)
-    else goFs();
-    fsState();
+    skip = location.search.includes('skip'); // ?skip jumps past the boot sequence (and stays windowed)
+    if (!skip) goFs();
+    room.enter(location.search.includes('skip'));
     $('skiphint').textContent = skip ? '' : (mobile ? 'TAP TO SKIP' : 'PRESS ANY KEY TO SKIP');
-    setTimeout(() => { if (busy) skip = true; }, 30000); // a stalled boot must always finish
+    clearTimeout(bootTimer); bootTimer = setTimeout(() => { if (busy) skip = true; }, 30000); // a stalled boot must always finish
     const intro = start(); boot(intro, chunks());
   }
-  document.body.classList.toggle('mono', mono);
+  document.body.classList.toggle('mono', mono); document.body.classList.toggle('clear', clear);
   applyMode();
+  room.open();
 </script>
 </body>
 </html>
